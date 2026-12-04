@@ -37,9 +37,16 @@ Checked on macOS 15.7 with CUPS 2.4.20 from Nix, run as an ordinary user in a sc
 - **The filter must link only system libraries.** A build from the Nix dev shell links `libiconv` from `/nix/store`; the strict sandbox blocks that and the filter dies before it starts. A build with the system linker links `/usr/lib/libiconv.2.dylib` and runs. Release builds for macOS are therefore made with the system toolchain, not with Nix.
 - **A failed filter holds the job** and its error message becomes the printer's status, so the user sees the reason. Nothing is sent to the device.
 
+## Apple's CUPS on macOS 15 and macOS 26
+
+Checked on GitHub's `macos-15` and `macos-26` runners (macOS 26.7.2) by `packaging/test-install.sh`, after installing the package:
+
+- **The filter runs under Apple's `cupsd`**, which since macOS 26.2 always uses the strict sandbox. A document printed with `lp` came out as exactly the job `m300 render` predicts.
+- **A third-party backend can still be installed.** The installer could write `m300usb` to `/usr/libexec/cups/backend`, and `lpinfo -v` lists it, so `cupsd` runs it for device discovery.
+- **The package installs unsigned** from the command line. In Finder, macOS asks for confirmation first.
+
 ## Not checked yet
 
 - **A print from Inkscape's own print dialog.** It needs a person at the GUI. The Cairo export is the closest stand-in; forum reports describe scaling and page-size problems in the dialog path.
 - **Chrome.** Headless Chrome ignores the SVG's page size without a printer to take it from, so its output said nothing about the driver and was left out.
-- **Apple's own `cupsd` on macOS 26.** The findings above come from the open-source CUPS on macOS 15. The system server on a `macos-26` GitHub runner is checked at the final push (see `PLAN.md`).
-- **USB access from a backend under the sandbox.** Needs the adapter; part of the hardware checklist.
+- **Opening the USB adapter from a backend under the sandbox.** Discovery works, but sending needs the adapter; part of the [hardware checklist](hardware-checklist.md).

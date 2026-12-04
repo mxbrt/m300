@@ -28,9 +28,11 @@ fn find(tool: &str) -> Option<PathBuf> {
         .map(|paths| std::env::split_paths(&paths).collect())
         .unwrap_or_default();
     dirs.extend(["/usr/sbin", "/usr/bin"].map(PathBuf::from));
+    // A program we may not read cannot be run by us either: the cupsd that
+    // comes with macOS is for root only.
     dirs.into_iter()
         .map(|dir| dir.join(tool))
-        .find(|path| path.is_file())
+        .find(|path| path.is_file() && std::fs::File::open(path).is_ok())
 }
 
 fn output_of(program: &Path, args: &[&str]) -> Option<String> {
