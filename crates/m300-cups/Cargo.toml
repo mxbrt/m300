@@ -1,0 +1,20 @@
+[package]
+name = "m300-cups"
+description = "CUPS filter, backend and admin tool for the Universal Laser Systems M-300"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+m300-core.workspace = true
+m300-pdf.workspace = true
+m300-profile.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "m300"
+path = "src/main.rs"

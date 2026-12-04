@@ -1,0 +1,65 @@
+{
+  description = "CUPS driver for the Universal Laser Systems M-300";
+
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    flake-utils.url = "github:numtide/flake-utils";
+  };
+
+  outputs = { self, nixpkgs, flake-utils }:
+    flake-utils.lib.eachDefaultSystem (system:
+      let
+        pkgs = import nixpkgs { inherit system; };
+
+        m300 = pkgs.rustPlatform.buildRustPackage {
+          pname = "m300";
+          version = (pkgs.lib.importTOML ./Cargo.toml).workspace.package.version;
+          src = pkgs.lib.cleanSource ./.;
+          cargoLock.lockFile = ./Cargo.lock;
+          meta = {
+            description = "CUPS driver for the Universal Laser Systems M-300";
+            homepage = "https://github.com/mxbrt/m300";
+            license = pkgs.lib.licenses.mit;
+            mainProgram = "m300";
+          };
+        };
+      in {
+        packages.default = m300;
+        packages.m300 = m300;
+
+        checks = {
+          # Builds the workspace and runs its tests.
+          inherit m300;
+
+          clippy = m300.overrideAttrs (old: {
+            pname = "m300-clippy";
+            nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.clippy ];
+            buildPhase = "cargo clippy --workspace --all-targets --offline -- -D warnings";
+            doCheck = false;
+            installPhase = "touch $out";
+          });
+
+          fmt = pkgs.runCommand "m300-fmt" {
+            nativeBuildInputs = [ pkgs.cargo pkgs.rustfmt ];
+          } ''
+            cd ${pkgs.lib.cleanSource ./.}
+            cargo fmt --all --check
+            touch $out
+          '';
+        };
+
+        devShells.default = pkgs.mkShell {
+          packages = [
+            pkgs.cargo
+            pkgs.rustc
+            pkgs.clippy
+            pkgs.rustfmt
+            pkgs.rust-analyzer
+            pkgs.cargo-llvm-cov
+            pkgs.cups # cupsd, lp, lpadmin, cupstestppd for the private test server
+            pkgs.gh
+          ];
+          RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+        };
+      });
+}
