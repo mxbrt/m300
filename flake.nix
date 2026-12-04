@@ -19,6 +19,10 @@
           # Tests validate the PPD with cupstestppd and print through a private cupsd.
           nativeCheckInputs = [ pkgs.cups ];
           M300_REQUIRE_CUPS = "1";
+          # A Nix build on macOS is sandboxed already, and a sandbox cannot be
+          # started inside another. The CUPS sandbox is exercised by
+          # `cargo test` in the dev shell and in CI instead.
+          M300_CUPS_SANDBOX = "off";
           meta = {
             description = "CUPS driver for the Universal Laser Systems M-300";
             homepage = "https://github.com/mxbrt/m300";

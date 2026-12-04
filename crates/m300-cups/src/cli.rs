@@ -382,6 +382,9 @@ fn execute(
                 "Universal Laser Systems M-300",
                 "-o",
                 "printer-is-shared=false",
+                // A job that failed must never start again by itself.
+                "-o",
+                "printer-error-policy=abort-job",
             ]
             .map(str::to_owned)
             .to_vec();

@@ -29,8 +29,17 @@ No C library is required, so the filter stays one static binary.
 
 The rasteriser keeps its drawing device private, so there was no way to leave the cut lines out of the engraving. `third_party/hayro` is therefore a copy of the crate with a small filter hook added; its README lists the changes.
 
+## The CUPS sandbox on macOS
+
+Checked on macOS 15.7 with CUPS 2.4.20 from Nix, run as an ordinary user in a scratch directory (the test in `crates/m300-cups/tests/cups.rs` does the same). That server applies the CUPS sandbox profile to filters, as Apple's does.
+
+- **`Sandboxing strict` works**: a job printed with `lp` goes through the filter and comes out as a correct laser job. The filter reads its input and the PPD and nothing else.
+- **The filter must link only system libraries.** A build from the Nix dev shell links `libiconv` from `/nix/store`; the strict sandbox blocks that and the filter dies before it starts. A build with the system linker links `/usr/lib/libiconv.2.dylib` and runs. Release builds for macOS are therefore made with the system toolchain, not with Nix.
+- **A failed filter holds the job** and its error message becomes the printer's status, so the user sees the reason. Nothing is sent to the device.
+
 ## Not checked yet
 
 - **A print from Inkscape's own print dialog.** It needs a person at the GUI. The Cairo export is the closest stand-in; forum reports describe scaling and page-size problems in the dialog path.
 - **Chrome.** Headless Chrome ignores the SVG's page size without a printer to take it from, so its output said nothing about the driver and was left out.
-- **macOS 26 sandbox.** Needs a GitHub `macos-26` runner; deferred to the final push (see `PLAN.md`).
+- **Apple's own `cupsd` on macOS 26.** The findings above come from the open-source CUPS on macOS 15. The system server on a `macos-26` GitHub runner is checked at the final push (see `PLAN.md`).
+- **USB access from a backend under the sandbox.** Needs the adapter; part of the hardware checklist.

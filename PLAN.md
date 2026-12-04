@@ -1,6 +1,6 @@
 # Implementation plan: M-300 CUPS driver in Rust
 
-Status: plan agreed 2026-12-04. Phase 1 done; phase 2 done locally (see `docs/spike-findings.md`), its macOS 26 part deferred.
+Status: plan agreed 2026-12-04. Phases 1 to 7 are done locally; see `docs/spike-findings.md`. Open: packaging and release (8), hand-over (9), and everything that needs a GitHub runner.
 
 Workflow: commits are local on `main`; pushing to GitHub and running CI happens once, at the end. Everything that needs a GitHub runner (the macOS 26 sandbox check, system-level install tests, Pages, releases) is therefore verified last, and the workflows are written but unexercised until then.
 

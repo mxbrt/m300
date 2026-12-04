@@ -44,6 +44,9 @@ jobs:
       - run: cargo test --workspace
         env:
           M300_REQUIRE_CUPS: "1"
+          # Builds here link only system libraries, so the CUPS test can use
+          # the strict filter sandbox that macOS 26 enforces.
+          M300_CUPS_SANDBOX: strict
 
   nix:
     runs-on: ubuntu-latest
