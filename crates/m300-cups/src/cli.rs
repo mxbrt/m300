@@ -642,3 +642,315 @@ fn execute(
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::usb::WriteError;
+    use crate::usb::testing::{FakeBus, prolific};
+
+    /// The result of running the tool against a simulated computer.
+    struct Run {
+        code: u8,
+        stdout: String,
+        stderr: String,
+        /// The programs that were started, with their arguments.
+        commands: Vec<String>,
+        /// The PPD given to lpadmin, read while it still existed.
+        ppd: Option<String>,
+    }
+
+    /// Runs the tool. `lpinfo` prints `listing`; `lpadmin` succeeds unless
+    /// `lpadmin_error` is set.
+    fn run_with(
+        args: &[&str],
+        bus: &mut FakeBus,
+        listing: Option<&str>,
+        lpadmin_error: Option<&str>,
+    ) -> Run {
+        let mut argv = vec!["m300".to_owned()];
+        argv.extend(args.iter().map(|s| (*s).to_owned()));
+        let mut commands = Vec::new();
+        let mut ppd = None;
+        let mut exec = |program: &str, arguments: &[String]| {
+            commands.push(format!("{program} {}", arguments.join(" ")));
+            match program {
+                "lpinfo" => match listing {
+                    Some(text) => Ok((true, text.to_owned())),
+                    None => Ok((false, "lpinfo: scheduler not running".to_owned())),
+                },
+                "lpadmin" => {
+                    let file = &arguments[arguments.iter().position(|a| a == "-P").unwrap() + 1];
+                    ppd = std::fs::read_to_string(file).ok();
+                    match lpadmin_error {
+                        Some(text) => Ok((false, text.to_owned())),
+                        None => Ok((true, String::new())),
+                    }
+                }
+                other => Err(format!("cannot run {other}")),
+            }
+        };
+        let (mut stdout, mut stderr) = (Vec::new(), Vec::new());
+        let env =
+            |name: &str| (name == "M300_PROFILES").then(|| "/nonexistent/profiles.toml".to_owned());
+        let code = run_on(
+            &argv,
+            &env,
+            &mut &b""[..],
+            &mut stdout,
+            &mut stderr,
+            &mut Host {
+                bus,
+                exec: &mut exec,
+            },
+        );
+        Run {
+            code,
+            stdout: String::from_utf8(stdout).unwrap(),
+            stderr: String::from_utf8(stderr).unwrap(),
+            commands,
+            ppd,
+        }
+    }
+
+    const STOCK: &str =
+        "network socket\nnetwork ipp\ndirect usb://Prolific/IEEE-1284%20Controller?location=1\n";
+    const OURS: &str = "network lpd\ndirect m300usb://067b/2305 \"Universal Laser Systems M-300\" \"M-300 via x\" \"\" \"\"\n";
+
+    #[test]
+    fn setup_creates_the_queue_on_the_systems_usb_backend_when_it_sees_the_adapter() {
+        let both = format!("{STOCK}{OURS}");
+        let run = run_with(&["setup"], &mut FakeBus::default(), Some(&both), None);
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        assert_eq!(run.commands.len(), 2);
+        assert_eq!(run.commands[0], "lpinfo -v");
+        let lpadmin = &run.commands[1];
+        assert!(
+            lpadmin.starts_with(
+                "lpadmin -p M300 -E -v usb://Prolific/IEEE-1284%20Controller?location=1 -P "
+            ),
+            "{lpadmin}"
+        );
+        assert!(
+            lpadmin.contains("-o printer-error-policy=abort-job"),
+            "failed jobs must not restart: {lpadmin}"
+        );
+        assert!(lpadmin.contains("-o printer-is-shared=false"), "{lpadmin}");
+        assert!(
+            run.stdout.contains("queue M300 is ready")
+                && run
+                    .stdout
+                    .contains("18 profiles from the built-in profiles"),
+            "{}",
+            run.stdout
+        );
+        let ppd = run.ppd.expect("lpadmin was given a PPD file");
+        assert!(
+            ppd.contains("*DefaultProfile: wood") && ppd.contains(FILTER_PATH),
+            "{ppd}"
+        );
+    }
+
+    #[test]
+    fn setup_falls_back_to_our_backend() {
+        let run = run_with(
+            &["setup", "--queue", "Laser"],
+            &mut FakeBus::default(),
+            Some(OURS),
+            None,
+        );
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        assert!(
+            run.commands[1].starts_with("lpadmin -p Laser -E -v m300usb://067b/2305 -P "),
+            "{}",
+            run.commands[1]
+        );
+    }
+
+    #[test]
+    fn setup_with_a_given_device_does_not_search() {
+        let run = run_with(
+            &["setup", "--device", "socket://10.0.0.5:9100"],
+            &mut FakeBus::default(),
+            None,
+            None,
+        );
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        assert_eq!(run.commands.len(), 1);
+        assert!(run.commands[0].contains("-v socket://10.0.0.5:9100"));
+    }
+
+    #[test]
+    fn setup_asks_when_the_device_is_not_obvious() {
+        let two = format!("{STOCK}direct usb://Brother/HL-2030\n{OURS}");
+        let run = run_with(&["setup"], &mut FakeBus::default(), Some(&two), None);
+        assert_eq!(run.code, 1);
+        assert!(
+            run.stderr
+                .contains("several devices could be the laser; choose one with --device"),
+            "{}",
+            run.stderr
+        );
+        assert!(
+            run.stderr.contains("usb://Brother/HL-2030")
+                && run.stderr.contains("m300usb://067b/2305"),
+            "{}",
+            run.stderr
+        );
+        assert_eq!(run.commands, vec!["lpinfo -v"], "nothing was changed");
+
+        let none = run_with(
+            &["setup"],
+            &mut FakeBus::default(),
+            Some("network socket\n"),
+            None,
+        );
+        assert_eq!(none.code, 1);
+        assert!(
+            none.stderr
+                .contains("no USB adapter was found; plug it in, or name the device with --device")
+        );
+
+        // The backend's placeholder line without an address is not a device.
+        let placeholder =
+            "direct m300usb \"Unknown\" \"Universal Laser Systems M-300 (USB adapter)\"\n";
+        let run = run_with(&["setup"], &mut FakeBus::default(), Some(placeholder), None);
+        assert!(
+            run.stderr.contains("no USB adapter was found"),
+            "{}",
+            run.stderr
+        );
+    }
+
+    #[test]
+    fn setup_reports_failures_of_the_printing_system() {
+        let run = run_with(&["setup"], &mut FakeBus::default(), None, None);
+        assert_eq!(run.code, 1);
+        assert!(
+            run.stderr
+                .contains("lpinfo failed: lpinfo: scheduler not running"),
+            "{}",
+            run.stderr
+        );
+
+        let run = run_with(
+            &["setup", "--device", "usb://x"],
+            &mut FakeBus::default(),
+            None,
+            Some("lpadmin: Forbidden"),
+        );
+        assert_eq!(run.code, 1);
+        assert!(
+            run.stderr.contains("lpadmin failed: lpadmin: Forbidden"),
+            "{}",
+            run.stderr
+        );
+        assert!(
+            run.stderr.contains("administrator rights"),
+            "{}",
+            run.stderr
+        );
+    }
+
+    #[test]
+    fn devices_lists_adapters_with_their_addresses() {
+        let mut bus = FakeBus {
+            adapters: vec![prolific()],
+            ..FakeBus::default()
+        };
+        let run = run_with(&["devices"], &mut bus, None, None);
+        assert_eq!(run.code, 0);
+        assert_eq!(
+            run.stdout,
+            "m300usb://067b/2305  Prolific Technology Inc. IEEE-1284 Controller\n"
+        );
+        let run = run_with(&["devices"], &mut FakeBus::default(), None, None);
+        assert_eq!(run.stdout, "no USB printer adapter found\n");
+    }
+
+    fn job_file() -> String {
+        format!(
+            "{}/../../tests/fixtures/golden/job-square.bin",
+            env!("CARGO_MANIFEST_DIR")
+        )
+    }
+
+    #[test]
+    fn send_writes_a_job_to_the_adapter() {
+        let mut bus = FakeBus {
+            adapters: vec![prolific()],
+            ..FakeBus::default()
+        };
+        let run = run_with(&["send", &job_file()], &mut bus, None, None);
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        assert!(
+            run.stdout
+                .contains("sent 1456 bytes; check the panel, then press Start"),
+            "{}",
+            run.stdout
+        );
+        assert_eq!(
+            bus.log.borrow().received,
+            std::fs::read(job_file()).unwrap()
+        );
+    }
+
+    #[test]
+    fn send_reports_what_went_wrong() {
+        let run = run_with(&["send", &job_file()], &mut FakeBus::default(), None, None);
+        assert_eq!(run.code, 1);
+        assert!(
+            run.stderr.contains("the USB adapter was not found"),
+            "{}",
+            run.stderr
+        );
+
+        let mut bus = FakeBus {
+            adapters: vec![prolific()],
+            ..FakeBus::default()
+        };
+        bus.script.push_back(Ok(1000));
+        bus.script.push_back(Err(WriteError::Failed {
+            written: 0,
+            reason: "device disconnected".into(),
+        }));
+        let run = run_with(&["send", &job_file()], &mut bus, None, None);
+        assert_eq!(run.code, 1);
+        assert!(
+            run.stderr
+                .contains("stopped after 1000 of 1456 bytes: device disconnected"),
+            "{}",
+            run.stderr
+        );
+        assert!(
+            run.stderr.contains("switch it off and on"),
+            "{}",
+            run.stderr
+        );
+
+        let mut bus = FakeBus {
+            adapters: vec![prolific()],
+            open_error: Some("access denied".into()),
+            ..FakeBus::default()
+        };
+        let run = run_with(&["send", &job_file()], &mut bus, None, None);
+        assert!(run.stderr.contains("access denied"), "{}", run.stderr);
+    }
+
+    #[test]
+    fn a_busy_laser_is_mentioned_while_sending() {
+        let mut bus = FakeBus {
+            adapters: vec![prolific()],
+            ..FakeBus::default()
+        };
+        bus.script
+            .push_back(Err(WriteError::Timeout { written: 0 }));
+        let run = run_with(&["send", &job_file()], &mut bus, None, None);
+        assert_eq!(run.code, 0, "{}", run.stderr);
+        assert!(
+            run.stderr.contains("the laser is busy, waiting (60 s)"),
+            "{}",
+            run.stderr
+        );
+    }
+}

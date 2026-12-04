@@ -1,6 +1,6 @@
 # Implementation plan: M-300 CUPS driver in Rust
 
-Status: plan agreed 2026-12-04. Phases 1 to 7 are done locally; see `docs/spike-findings.md`. Open: packaging and release (8), hand-over (9), and everything that needs a GitHub runner.
+Status: plan agreed 2026-12-04. All phases are implemented and pass locally (`nix flake check`). Open: the first push and CI run, which is where everything that needs a GitHub runner is verified, and the hardware checklist (`docs/hardware-checklist.md`).
 
 Workflow: commits are local on `main`; pushing to GitHub and running CI happens once, at the end. Everything that needs a GitHub runner (the macOS 26 sandbox check, system-level install tests, Pages, releases) is therefore verified last, and the workflows are written but unexercised until then.
 

@@ -1,0 +1,40 @@
+# Builds the .deb and .rpm packages:
+#   VERSION=0.1.0 ARCH=amd64 BINARY=path/to/m300 nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/
+name: m300
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+section: graphics
+priority: optional
+maintainer: Max Breitenfeldt <git@mxbr.me>
+description: |
+  CUPS driver for the Universal Laser Systems M-300 laser engraver.
+  Prints from any application; colours select the laser settings.
+homepage: https://github.com/mxbrt/m300
+license: MIT
+depends:
+  - cups
+contents:
+  # One program, installed once per role; its file name selects the role.
+  - src: ${BINARY}
+    dst: /usr/bin/m300
+    file_info:
+      mode: 0755
+  - src: ${BINARY}
+    dst: /usr/lib/cups/filter/pdftom300
+    file_info:
+      mode: 0755
+  # Mode 0700 makes CUPS run the backend as root, which USB access needs.
+  - src: ${BINARY}
+    dst: /usr/lib/cups/backend/m300usb
+    file_info:
+      mode: 0700
+  - src: LICENSE
+    dst: /usr/share/doc/m300/LICENSE
+  - src: third_party/hayro/LICENSE-MIT
+    dst: /usr/share/doc/m300/LICENSE-hayro
+  - src: README.md
+    dst: /usr/share/doc/m300/README.md
+scripts:
+  postinstall: packaging/linux/postinstall.sh
+  preremove: packaging/linux/preremove.sh

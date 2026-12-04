@@ -2,7 +2,7 @@
 
 This describes the byte stream the ULS Windows driver sends to an M-300. It was reconstructed by static analysis of the vendor driver; see [Sources](#sources) and [Confidence](#confidence).
 
-None of it has been checked against a real machine yet. Every claim is tagged:
+The parts listed under [Confirmed on the machine](#confirmed-on-the-machine) have been checked on a real M-300; the rest comes from the driver's code alone. Every claim is tagged:
 
 - **[code]**: read directly from the driver's code.
 - **[inferred]**: a reasonable reading of the code that could still be wrong.
@@ -157,7 +157,7 @@ The pen mode decides which passes a pen appears in: raster passes if the mode is
 - **Line order:** top row first. With `PrintDir` (`pdev+0x1138`) = `'U'`, the order reverses to bottom-up. **[code]**
 - **`'W'` lines are sent in travel order, right to left.** X is computed from the column *after* the rightmost pixel, i.e. where the head starts. Before spooling a band, the driver **reverses the pixels of every `W` row** (`ReverseWestRows`, `0x100033c3`), so the first bit of a `W` line is its rightmost pixel. **[code]**
   - Confirmed on the machine: our first plywood job sent `W` lines left to right, and every other line came out mirrored. The circle appeared as arcs next to the "F", and the "F" and thin lines appeared inside the circle. A solid block looked fine because it mirrors onto itself.
-  - Also confirmed by `tests/test_capture.py`, which rebuilds the Windows capture byte-identically including the reversal.
+  - Also confirmed by `crates/m300-core/tests/golden.rs`, which rebuilds the Windows capture byte-identically including the reversal.
 - **Direction (`AssignScanDirections`, `0x1000301d`):** `RasterDir` (`pdev+0x113c`) is `'E'`, `'W'` or `'B'`. With `'B'`, every line that contains dots alternates direction, starting with `'E'`. The alternation state (`pdev+0x250`) persists across bands. **[code]**
 - **Bounds (`ExtendScanBounds`, `0x100031f5`):**
   - Optionally, both ends are widened by an overscan margin. The margin is enabled by `pdev+0xf30` and grows with pen speed, from 0.008″ up to 2.5″ at the current DPI. **[code]**
@@ -176,7 +176,7 @@ A PackBits-style run-length encoding (`FUN_1000aad7`): **[code]**
 - Literals longer than 127 bytes are split into chunks of `0xFF` + 127 bytes.
 - The control bytes `0x00`–`0x02` and `0x80` are never produced.
 
-A byte-exact reimplementation is in `src/m300/rle.py`, tested against the original routine running in an emulator (`tests/test_rle_vs_driver.py`).
+A byte-exact reimplementation is in `crates/m300-core/src/rle.rs`, tested against output of the original routine (`tests/fixtures/golden/rle.json`).
 
 ## Vectors
 
@@ -231,16 +231,16 @@ These are offsets into the DEVMODE (the driver's PDEV holds it at `pdev+0x730`).
 
 ## Verification against the driver code
 
-`re/tools/uls_ref.py` runs the driver's own spool functions under Unicorn, a CPU emulator (`re/tools/emu.py`):
+The reference output was produced by running the driver's own spool functions under Unicorn, a CPU emulator. That tooling needs the vendor driver and is not part of this repository; its results are stored in `tests/fixtures/golden`. The emulator harness:
 
 - It builds a synthetic M-300 PDEV, with the machine record copied from the driver's own table, and sets fields the way the UI DLL's setters do.
 - It calls `SpoolJobHeader`, `SpoolPageHeader`, `SpoolPenSettings`, `SpoolScanline`, `SpoolNormalVectors`, `SpoolPageTrailer` and `SpoolJobTrailer`.
 - It collects the bytes the driver writes.
 
-Tests compare our encoder (`src/m300/protocol.py`) with that output **byte for byte**:
+Tests compare our encoder (`crates/m300-core/src/protocol.rs`) with that output **byte for byte**:
 
 ```
-nix develop --command python -m pytest
+nix develop --command cargo test -p m300-core
 ```
 
 | Covered | Details |
@@ -272,27 +272,29 @@ From the first tests on a real M-300, sent over a Prolific PL2305 USB-to-paralle
 - **Vector stream:** `PA x,y PD x,y x,y …` with space-separated pairs cuts the expected outline. At 10 % power and 50 % speed on wood the corners did not close; at 80 % / 8.3 % they did. So the gaps came from too little energy, not from the path.
 - **USB:** the adapter's bulk OUT endpoint can be left stalled. Clearing the halt before writing fixes it.
 
-### Windows driver capture (`captures/test.prn`)
+### Windows driver capture (`tests/fixtures/windows-capture.prn`)
 
-`samples/windows-test.svg` was printed from Inkscape with driver 1.10 N at 500 DPI, bidirectional; the settings are in `captures/claude.las`. Inkscape sent the page as one image, so everything was engraved with pen 1 and the vector pass is empty. What it shows:
+`tests/fixtures/corpus/src/windows-test.svg` was printed from Inkscape with driver 1.10 N at 500 DPI, bidirectional; the settings are in `tests/fixtures/windows-capture.las`. Inkscape sent the page as one image, so everything was engraved with pen 1 and the vector pass is empty. What it shows:
 
 - **Scanlines:** every line is **full width**, 1499 bytes (pixels 4–11995). `E` lines start at X = 10 mils and `W` lines at X = 23994. All lines are compressed.
 - **Line order:** only lines that contain dots are sent, top to bottom, alternating directions and **starting with `W`**.
-- **Our encoder:** re-encodes all 448 lines byte-identically, and `build_job` reproduces the whole engraving pass byte-identically (`tests/test_capture.py`).
+- **Our encoder:** re-encodes all 448 lines byte-identically, and `build_job` reproduces the whole engraving pass byte-identically (`crates/m300-core/tests/golden.rs`).
 - **Units:** the saved settings confirm them: 33 % speed = `PenSpeedsCips` 1485 (of 4500), power is stored in tenths of a percent, pen mode 2 = VECT.
 - **Why the lines are full width:** Inkscape prints the page as one bitmap, white background included, and the driver bounds each line by the bitmap, not by the dots. Sent to the M-300 from the Mac, this capture engraves, but the head sweeps the full 24″ for every line. So full-width lines are an Inkscape side effect, **not** a firmware requirement. `build_job` crops lines to the dots by default (`full_width=False`).
 - **Still unexplained:** our first engraving test, with cropped lines, produced "weird circular shapes" on the plywood.
 
-Not yet tested on the machine:
+Later tests on the machine, with jobs that send cropped, travel-ordered lines:
 
-- raster engraving (`ESC l`, E/W lines, RLE compression);
-- several pens in one job;
-- the order of passes.
+- **Raster engraving** at 500 DPI, in both directions, with compressed lines, engraves correctly.
+- **Several pens in one job** run in the order engrave, then vectors by pen number.
+- **A stalled USB transfer** is recovered by clearing the endpoint's halt; the laser must be restarted before resending.
+
+Not yet run on the machine: the other resolutions (1000, 333, 250, 200 DPI), two or more engraving pens in one job, jobs larger than 27 KB, and designs at the bed edges.
 
 ## Sources
 
-- Primary: `vendor/extracted/110n-windows-10-m-v-x/DRIVERDISK_COMPRESSED/uls2000.dll` (rendering) and `uls2kui.dll` (UI), driver version 1.10 N (2015-05-20).
-- Decompile with `nix develop --command re/decompile.sh <dll> re/out/<name> re/symbols/uls2000-110n.txt`. Function names used here are in `re/symbols/uls2000-110n.txt`.
+- Primary: `uls2000.dll` (rendering) and `uls2kui.dll` (UI) of the ULS Windows driver, version 1.10 N (2015-05-20). The driver is proprietary and not part of this repository.
+- Function names and addresses in this document refer to that version, as decompiled with Ghidra.
 
 ## Confidence
 

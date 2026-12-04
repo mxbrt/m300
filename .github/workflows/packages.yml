@@ -1,0 +1,112 @@
+name: Packages
+
+# Builds the installers and tests each on a clean system: install, create a
+# queue, print through the system's CUPS, compare the result, uninstall.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  macos-build:
+    name: Build macOS package
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - run: packaging/macos/build-pkg.sh dist
+      - name: Check the binary is universal
+        run: |
+          pkgutil --expand-full dist/*.pkg expanded
+          lipo -archs expanded/Payload/Library/Printers/M300/pdftom300 | tee archs.txt
+          grep -q arm64 archs.txt && grep -q x86_64 archs.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-macos
+          path: dist/*.pkg
+
+  macos-test:
+    name: Install on ${{ matrix.os }}
+    needs: macos-build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-macos
+          path: dist
+      - run: sw_vers
+      - name: Install
+        run: sudo installer -pkg dist/*.pkg -target /
+      - name: Files are in place
+        run: |
+          ls -la /Library/Printers/M300 /usr/local/bin/m300 "/Library/Printers/PPDs/Contents/Resources/ULS M-300.ppd"
+          ls -la /usr/libexec/cups/backend/m300usb || echo "NOTE: the USB backend could not be installed on this macOS"
+      - name: Print through the system's CUPS
+        run: sudo packaging/test-install.sh
+      - name: Uninstall
+        run: |
+          sudo /Library/Printers/M300/uninstall.sh
+          test ! -e /Library/Printers/M300
+          test ! -e /usr/local/bin/m300
+
+  linux-build:
+    name: Build Linux packages (${{ matrix.arch }})
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - run: sudo apt-get update && sudo apt-get install -y musl-tools
+      # A static binary runs on any distribution, whatever its C library.
+      - run: cargo build --release --locked -p m300-cups --target ${{ matrix.target }}
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: nfpm
+      - name: Package
+        run: packaging/linux/build-packages.sh target/${{ matrix.target }}/release/m300 ${{ matrix.arch }} dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-linux-${{ matrix.arch }}
+          path: dist/*
+
+  linux-test:
+    name: Install on ${{ matrix.image }}
+    needs: linux-build
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["debian:stable", "ubuntu:24.04", "fedora:latest"]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: package-linux-amd64
+          path: dist
+      - name: Install, print and uninstall in a clean container
+        run: docker run --rm -v "$PWD:/src" -w /src ${{ matrix.image }} sh packaging/linux/test-in-container.sh

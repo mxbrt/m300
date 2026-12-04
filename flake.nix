@@ -23,6 +23,16 @@
           # started inside another. The CUPS sandbox is exercised by
           # `cargo test` in the dev shell and in CI instead.
           M300_CUPS_SANDBOX = "off";
+          # One program, installed once per role; its file name selects the
+          # role. The layout is what CUPS expects of a driver package, e.g.
+          # for NixOS: services.printing.drivers = [ m300 ].
+          postInstall = ''
+            install -Dm755 $out/bin/m300 $out/lib/cups/filter/pdftom300
+            install -Dm755 $out/bin/m300 $out/lib/cups/backend/m300usb
+            mkdir -p $out/share/cups/model/m300
+            M300_PROFILES=/nonexistent $out/bin/m300 ppd --filter pdftom300 \
+              > $out/share/cups/model/m300/m300.ppd
+          '';
           meta = {
             description = "CUPS driver for the Universal Laser Systems M-300";
             homepage = "https://github.com/mxbrt/m300";
@@ -66,8 +76,14 @@
             pkgs.cargo-llvm-cov
             pkgs.cups # cupsd, lp, lpadmin, cupstestppd for the private test server
             pkgs.gh
+            pkgs.mdbook      # ci/docs.sh
+            pkgs.nfpm        # packaging/linux/build-packages.sh
+            pkgs.actionlint  # checks .github/workflows
           ];
           RUST_SRC_PATH = "${pkgs.rustPlatform.rustLibSrc}";
+          # For cargo-llvm-cov (ci/coverage.sh): the tools of rustc's own LLVM.
+          LLVM_COV = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-cov";
+          LLVM_PROFDATA = "${pkgs.rustc.llvmPackages.llvm}/bin/llvm-profdata";
         };
       });
 }

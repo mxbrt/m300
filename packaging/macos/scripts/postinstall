@@ -1,0 +1,26 @@
+#!/bin/sh
+# Runs as root after the files are in place.
+dir=/Library/Printers/M300
+
+# The command for the terminal.
+mkdir -p /usr/local/bin
+ln -sf "$dir/m300" /usr/local/bin/m300
+
+# The PPD, so the laser appears under "Use:" when a printer is added by hand.
+ppds=/Library/Printers/PPDs/Contents/Resources
+mkdir -p "$ppds"
+"$dir/m300" ppd > "$ppds/ULS M-300.ppd" || echo "m300: could not write the PPD" >&2
+
+# The USB backend. CUPS only looks for backends in its own directory, which
+# macOS may not let us write to; the driver then relies on the system's own
+# USB backend, which `m300 setup` prefers anyway.
+if install -m 700 -o root -g wheel "$dir/m300usb" /usr/libexec/cups/backend/m300usb 2>/dev/null; then
+    echo "m300: installed the USB backend"
+else
+    echo "m300: the USB backend could not be installed; using the system's USB backend"
+fi
+
+# Create or refresh the queue if the adapter is plugged in. Without it the
+# user runs `sudo m300 setup` later.
+"$dir/m300" setup 2>/dev/null || echo "m300: plug in the USB adapter and run: sudo m300 setup"
+exit 0

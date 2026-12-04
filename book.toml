@@ -1,0 +1,9 @@
+[book]
+title = "m300: driver for the Universal Laser Systems M-300"
+authors = ["Max Breitenfeldt"]
+language = "en"
+src = "docs"
+
+[output.html]
+git-repository-url = "https://github.com/mxbrt/m300"
+edit-url-template = "https://github.com/mxbrt/m300/edit/main/{path}"
