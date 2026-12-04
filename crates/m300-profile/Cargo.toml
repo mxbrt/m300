@@ -9,6 +9,9 @@ rust-version.workspace = true
 
 [dependencies]
 m300-core.workspace = true
+m300-pdf.workspace = true
+serde = { version = "1", features = ["derive"] }
+toml = "0.9"
 
 [lints]
 workspace = true

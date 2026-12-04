@@ -1,0 +1,166 @@
+# Default profiles for the M-300 driver.
+#
+# Power, speed and pulse rate are the sample settings from section 6 of the
+# M-300 Installation and Operation Manual, for a 25 W laser. They are starting
+# points: test on scrap material and adjust.
+#
+# Each profile uses the pens the same way:
+#   black  engrave        fills, text, images
+#   green  engrave deeper where the manual gives a second, deeper setting
+#   blue   score          thin outlines, marked but not cut through
+#   red    cut            thin outlines, cut through
+# Pens that are not listed are skipped.
+
+default = "wood"
+
+[profiles.acrylic]
+name = "Acrylic, cast and extruded"
+note = "M-300 manual, 25 W"
+
+[profiles.acrylic.pens]
+black = { mode = "engrave", power = 40, speed = 80, ppi = 500 }
+red   = { mode = "cut", power = 90, speed = 0.4, ppi = 1000 }
+green = { mode = "engrave", power = 100, speed = 33, ppi = 500 }
+blue  = { mode = "cut", power = 6, speed = 4, ppi = 1000 }
+
+[profiles.acrylic-mirrored]
+name = "Acrylic, mirrored"
+note = "M-300 manual, 25 W"
+
+[profiles.acrylic-mirrored.pens]
+black = { mode = "engrave", power = 45, speed = 80, ppi = 500 }
+red   = { mode = "cut", power = 90, speed = 0.4, ppi = 1000 }
+green = { mode = "engrave", power = 100, speed = 33, ppi = 500 }
+blue  = { mode = "cut", power = 8, speed = 4, ppi = 1000 }
+
+[profiles.anodized-aluminum]
+name = "Anodized aluminum"
+note = "M-300 manual, 25 W"
+
+[profiles.anodized-aluminum.pens]
+black = { mode = "engrave", power = 54, speed = 80, ppi = 500 }
+blue  = { mode = "cut", power = 12, speed = 4, ppi = 1000 }
+
+[profiles.corian]
+name = "Corian, Avonite, Fountainhead"
+note = "M-300 manual, 25 W"
+
+[profiles.corian.pens]
+black = { mode = "engrave", power = 100, speed = 33, ppi = 500 }
+green = { mode = "engrave", power = 100, speed = 17, ppi = 1000 }
+blue  = { mode = "cut", power = 60, speed = 4, ppi = 1000 }
+
+[profiles.cork]
+name = "Cork"
+note = "M-300 manual, 25 W"
+
+[profiles.cork.pens]
+black = { mode = "engrave", power = 80, speed = 50, ppi = 500 }
+red   = { mode = "cut", power = 60, speed = 1.6, ppi = 100 }
+blue  = { mode = "cut", power = 12, speed = 4, ppi = 500 }
+
+[profiles.delrin]
+name = "Delrin (seal press)"
+note = "M-300 manual, 25 W"
+
+[profiles.delrin.pens]
+black = { mode = "engrave", power = 100, speed = 29, ppi = 500 }
+red   = { mode = "cut", power = 75, speed = 2, ppi = 200 }
+
+[profiles.engraving-plastic]
+name = "Plastic, engravers microsurfaced"
+note = "M-300 manual, 25 W"
+
+[profiles.engraving-plastic.pens]
+black = { mode = "engrave", power = 40, speed = 80, ppi = 500 }
+red   = { mode = "cut", power = 60, speed = 1.2, ppi = 150 }
+
+[profiles.glass]
+name = "Glass, crystal"
+note = "M-300 manual, 25 W"
+
+[profiles.glass.pens]
+black = { mode = "engrave", power = 100, speed = 17, ppi = 300 }
+blue  = { mode = "cut", power = 10, speed = 3.3, ppi = 300 }
+
+[profiles.leather]
+name = "Leather"
+note = "M-300 manual, 25 W"
+
+[profiles.leather.pens]
+black = { mode = "engrave", power = 34, speed = 80, ppi = 500 }
+red   = { mode = "cut", power = 50, speed = 1.7, ppi = 200 }
+blue  = { mode = "cut", power = 6, speed = 4, ppi = 500 }
+
+[profiles.marble]
+name = "Marble"
+note = "M-300 manual, 25 W"
+
+[profiles.marble.pens]
+black = { mode = "engrave", power = 100, speed = 46, ppi = 500 }
+blue  = { mode = "cut", power = 24, speed = 4, ppi = 500 }
+
+[profiles.mat-board]
+name = "Mat board"
+note = "M-300 manual, 25 W"
+
+[profiles.mat-board.pens]
+black = { mode = "engrave", power = 54, speed = 80, ppi = 250 }
+red   = { mode = "cut", power = 60, speed = 3.2, ppi = 200 }
+blue  = { mode = "cut", power = 24, speed = 4, ppi = 250 }
+
+[profiles.melamine]
+name = "Melamine, standard engraving"
+note = "M-300 manual, 25 W"
+
+[profiles.melamine.pens]
+black = { mode = "engrave", power = 100, speed = 33, ppi = 500 }
+green = { mode = "engrave", power = 100, speed = 23, ppi = 500 }
+blue  = { mode = "cut", power = 24, speed = 4, ppi = 500 }
+
+[profiles.melamine-photo]
+name = "Melamine, photo and clipart engraving"
+note = "M-300 manual, 25 W"
+
+[profiles.melamine-photo.pens]
+black = { mode = "engrave", power = 80, speed = 25, ppi = 500 }
+
+[profiles.painted-brass]
+name = "Brass, painted"
+note = "M-300 manual, 25 W"
+
+[profiles.painted-brass.pens]
+black = { mode = "engrave", power = 54, speed = 80, ppi = 500 }
+blue  = { mode = "cut", power = 12, speed = 4, ppi = 1000 }
+
+[profiles.rubber-stamps]
+name = "Rubber stamps"
+note = "M-300 manual, 25 W"
+
+[profiles.rubber-stamps.pens]
+black = { mode = "engrave", power = 100, speed = 13, ppi = 500 }
+
+[profiles.sign-vinyl]
+name = "Sign vinyl"
+note = "M-300 manual, 25 W"
+
+[profiles.sign-vinyl.pens]
+black = { mode = "engrave", power = 100, speed = 25, ppi = 500 }
+
+[profiles.wood]
+name = "Wood"
+note = "M-300 manual, 25 W"
+
+[profiles.wood.pens]
+black = { mode = "engrave", power = 100, speed = 33, ppi = 500 }
+red   = { mode = "cut", power = 50, speed = 1.3, ppi = 250 }
+blue  = { mode = "cut", power = 80, speed = 4.2, ppi = 500 }
+
+[profiles.test]
+name = "Test (low power)"
+note = "Very low power, for a first trial on cardboard or paper"
+
+[profiles.test.pens]
+black = { mode = "engrave", power = 10, speed = 100, ppi = 500 }
+red   = { mode = "cut", power = 10, speed = 20, ppi = 500 }
+blue  = { mode = "cut", power = 5, speed = 20, ppi = 500 }

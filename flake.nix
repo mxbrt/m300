@@ -16,6 +16,9 @@
           version = (pkgs.lib.importTOML ./Cargo.toml).workspace.package.version;
           src = pkgs.lib.cleanSource ./.;
           cargoLock.lockFile = ./Cargo.lock;
+          # Tests validate the PPD with cupstestppd and print through a private cupsd.
+          nativeCheckInputs = [ pkgs.cups ];
+          M300_REQUIRE_CUPS = "1";
           meta = {
             description = "CUPS driver for the Universal Laser Systems M-300";
             homepage = "https://github.com/mxbrt/m300";
