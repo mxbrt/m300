@@ -7,14 +7,17 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[[bin]]
+name = "m300"
+path = "src/main.rs"
+
 [dependencies]
 m300-core.workspace = true
 m300-pdf.workspace = true
 m300-profile.workspace = true
+clap = { version = "4", features = ["derive"] }
+nusb = "0.2"
+png = "0.18"
 
 [lints]
 workspace = true
-
-[[bin]]
-name = "m300"
-path = "src/main.rs"
