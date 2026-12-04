@@ -22,7 +22,7 @@ fn cupstestppd() -> Option<PathBuf> {
 fn the_generated_ppd_passes_cupstestppd() {
     let Some(tool) = cupstestppd() else {
         assert!(
-            std::env::var_os("M300_REQUIRE_CUPS").is_none(),
+            std::env::var_os("M300_REQUIRE_CUPS").is_none_or(|v| v.is_empty()),
             "cupstestppd was not found"
         );
         eprintln!("skipped: cupstestppd is not installed");

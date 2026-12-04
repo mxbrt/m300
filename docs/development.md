@@ -46,7 +46,7 @@ On macOS, CUPS runs filters in a sandbox, and since macOS 26.2 always in its str
 - The filter reads only its input and the PPD, opens no network connection and starts no program.
 - A released binary must link only system libraries. A binary built in the Nix shell links `libiconv` from `/nix/store` and is blocked. `packaging/macos/build-pkg.sh` refuses to package such a binary.
 
-To run the CUPS test in strict mode locally, build with the system linker and set `M300_CUPS_SANDBOX=strict`. CI does this on macOS 15 and 26.
+To run the CUPS test in strict mode locally, build with the system linker and set `M300_CUPS_SANDBOX=strict`. On CI's macOS runners that test is skipped, because only root may run the `cupsd` that comes with macOS and no other is installed; there, the package install test prints through Apple's server on macOS 15 and 26 instead.
 
 ## Releasing
 

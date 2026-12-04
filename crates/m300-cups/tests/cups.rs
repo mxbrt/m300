@@ -12,7 +12,10 @@
 //! system libraries, is tested in strict mode.
 //!
 //! Needs `cupsd`, `lp`, `lpadmin`, `lpstat` and `lpinfo`. Where they are
-//! missing the test is skipped with a note, unless `M300_REQUIRE_CUPS` is set.
+//! missing the test is skipped with a note, unless `M300_REQUIRE_CUPSD` is
+//! set. The `cupsd` that comes with macOS counts as missing: only root may
+//! run it. On macOS the system's server is tested by
+//! `packaging/test-install.sh` instead.
 
 mod common;
 
@@ -108,7 +111,7 @@ fn start(sandbox: &Sandbox) -> Option<Server> {
         .collect();
     if !missing.is_empty() {
         assert!(
-            std::env::var_os("M300_REQUIRE_CUPS").is_none(),
+            std::env::var_os("M300_REQUIRE_CUPSD").is_none_or(|v| v.is_empty()),
             "not found: {}",
             missing.join(", ")
         );

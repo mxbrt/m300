@@ -45,20 +45,13 @@ jobs:
       - name: Install CUPS
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y cups
-      # Only root may run the cupsd that comes with macOS, so the test that
-      # starts its own server uses the open-source CUPS. Apple's server is
-      # covered by the package install test.
-      - name: Install CUPS
-        if: runner.os == 'macOS'
-        run: |
-          brew install cups
-          echo "$(brew --prefix cups)/sbin" >> "$GITHUB_PATH"
-          echo "$(brew --prefix cups)/bin" >> "$GITHUB_PATH"
-          ls -la "$(brew --prefix cups)/sbin" "$(brew --prefix cups)/bin"
       - run: cargo test --workspace --locked
         env:
-          # Fail instead of skipping when cupsd or cupstestppd is missing.
+          # Fail instead of skipping when cupstestppd is missing, and on
+          # Linux also when cupsd is. Only root may run the cupsd that comes
+          # with macOS; there the package install test covers the server.
           M300_REQUIRE_CUPS: "1"
+          M300_REQUIRE_CUPSD: ${{ runner.os == 'Linux' && '1' || '' }}
           # Builds here link only system libraries, so the CUPS test can use
           # the strict filter sandbox that macOS 26 enforces.
           M300_CUPS_SANDBOX: strict
@@ -89,6 +82,7 @@ jobs:
         run: ci/coverage.sh site/coverage
         env:
           M300_REQUIRE_CUPS: "1"
+          M300_REQUIRE_CUPSD: "1"
       - uses: actions/upload-artifact@v4
         with:
           name: coverage
