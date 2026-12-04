@@ -1,6 +1,8 @@
 # Implementation plan: M-300 CUPS driver in Rust
 
-Status: plan agreed 2026-12-04, implementation not started.
+Status: plan agreed 2026-12-04. Phase 1 done; phase 2 done locally (see `docs/spike-findings.md`), its macOS 26 part deferred.
+
+Workflow: commits are local on `main`; pushing to GitHub and running CI happens once, at the end. Everything that needs a GitHub runner (the macOS 26 sandbox check, system-level install tests, Pages, releases) is therefore verified last, and the workflows are written but unexercised until then.
 
 ## Requirements
 
@@ -64,7 +66,7 @@ Each phase ends with its tests passing in `nix flake check` and in CI.
 - Local pre-push hook refusing to push `python`.
 
 ### 2. Spike: prove the risky parts first
-- **macOS 26 in CI:** a trivial pass-through filter and PPD, packaged as a `.pkg`, installed on a `macos-26` runner, printed to with `lp` through the system `cupsd` into a `socket://127.0.0.1` listener. Confirms that an unsigned, ad-hoc-signed Rust filter runs under the strict sandbox, that it can read its PPD, and whether a third-party backend can still be installed and run.
+- **macOS 26 in CI (deferred to the final push):** a trivial pass-through filter and PPD, packaged as a `.pkg`, installed on a `macos-26` runner, printed to with `lp` through the system `cupsd` into a `socket://127.0.0.1` listener. Confirms that an unsigned, ad-hoc-signed Rust filter runs under the strict sandbox, that it can read its PPD, and whether a third-party backend can still be installed and run.
 - **Print corpus:** a private, unprivileged `cupsd` from the flake with a capture filter; collect PDFs printed from Inkscape 1.4, Preview and a browser, plus Inkscape PDF exports. Record what survives: vectors, colours, stroke widths, page size.
 - **PDF crate:** evaluate `hayro` against the corpus, pdfium as fallback.
 - Exit: findings note in `docs/`, corpus in `tests/fixtures`, design confirmed or revised.
