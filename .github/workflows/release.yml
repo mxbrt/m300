@@ -38,6 +38,20 @@ jobs:
       - name: Checksums
         run: cd dist && sha256sum -- * > SHA256SUMS && cat SHA256SUMS
       - name: Create the release
-        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        run: |
+          # A tag with a hyphen, such as v0.1.0-rc.1, is a pre-release.
+          case "$GITHUB_REF_NAME" in
+            *-*)
+              flags="--prerelease"
+              notes="**Pre-release.** This version has not been verified on a real M-300. Test on scrap material, check the panel before pressing Start, and see the [hardware checklist](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/docs/hardware-checklist.md)."
+              ;;
+            *)
+              flags=""
+              notes=""
+              ;;
+          esac
+          # shellcheck disable=SC2086
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "$GITHUB_REF_NAME" --notes "$notes" --generate-notes $flags
         env:
           GH_TOKEN: ${{ github.token }}
