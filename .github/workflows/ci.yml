@@ -54,6 +54,7 @@ jobs:
           brew install cups
           echo "$(brew --prefix cups)/sbin" >> "$GITHUB_PATH"
           echo "$(brew --prefix cups)/bin" >> "$GITHUB_PATH"
+          ls -la "$(brew --prefix cups)/sbin" "$(brew --prefix cups)/bin"
       - run: cargo test --workspace --locked
         env:
           # Fail instead of skipping when cupsd or cupstestppd is missing.
@@ -115,7 +116,9 @@ jobs:
   pages:
     name: Publish documentation and coverage
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [docs, coverage, test]
+    # Not the test matrix: a failure there is what the CI badge reports, and
+    # should not take the documentation and the other badges down.
+    needs: [docs, coverage]
     runs-on: ubuntu-latest
     permissions:
       pages: write

@@ -1,5 +1,6 @@
 # Builds the .deb and .rpm packages:
-#   VERSION=0.1.0 ARCH=amd64 BINARY=path/to/m300 nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/
+#   packaging/linux/build-packages.sh path/to/m300 amd64
+# which copies the binary to target/package/m300 and sets VERSION and ARCH.
 name: m300
 arch: ${ARCH}
 platform: linux
@@ -16,16 +17,16 @@ depends:
   - cups
 contents:
   # One program, installed once per role; its file name selects the role.
-  - src: ${BINARY}
+  - src: target/package/m300
     dst: /usr/bin/m300
     file_info:
       mode: 0755
-  - src: ${BINARY}
+  - src: target/package/m300
     dst: /usr/lib/cups/filter/pdftom300
     file_info:
       mode: 0755
   # Mode 0700 makes CUPS run the backend as root, which USB access needs.
-  - src: ${BINARY}
+  - src: target/package/m300
     dst: /usr/lib/cups/backend/m300usb
     file_info:
       mode: 0700

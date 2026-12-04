@@ -6,12 +6,13 @@
 # Needs nfpm (https://nfpm.goreleaser.com).
 set -eu
 cd "$(dirname "$0")/../.."
-BINARY=$1
 ARCH=$2
 out=${3:-dist}
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
-export BINARY ARCH VERSION
-mkdir -p "$out"
+export ARCH VERSION
+# nfpm.yaml names the binary by a fixed path.
+mkdir -p target/package "$out"
+cp "$1" target/package/m300
 for format in deb rpm; do
     nfpm package --config packaging/linux/nfpm.yaml --packager $format --target "$out/"
 done

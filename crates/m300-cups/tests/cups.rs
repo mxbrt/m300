@@ -180,16 +180,16 @@ fn start(sandbox: &Sandbox) -> Option<Server> {
     )
     .unwrap();
 
-    // A copy of the server is run where possible: some systems confine the
+    // On Linux a copy of the server is run: some distributions confine the
     // installed program to the system's own directories.
     let installed = find("cupsd").unwrap();
     let copy = root.join("cupsd");
-    let program = if std::fs::copy(&installed, &copy).is_ok() {
+    let program = if cfg!(target_os = "linux") && std::fs::copy(&installed, &copy).is_ok() {
         copy
     } else {
         installed
     };
-    let child = Command::new(program)
+    let child = Command::new(&program)
         .arg("-f")
         .arg("-c")
         .arg(root.join("etc/cupsd.conf"))
@@ -198,7 +198,7 @@ fn start(sandbox: &Sandbox) -> Option<Server> {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .spawn()
-        .unwrap();
+        .unwrap_or_else(|e| panic!("cannot start {}: {e}", program.display()));
     let server = Server {
         child,
         address: format!("127.0.0.1:{port}"),
