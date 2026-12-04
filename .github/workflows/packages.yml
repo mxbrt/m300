@@ -64,6 +64,7 @@ jobs:
   linux-build:
     name: Build Linux packages (${{ matrix.arch }})
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: amd64
@@ -84,9 +85,10 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y musl-tools
       # A static binary runs on any distribution, whatever its C library.
       - run: cargo build --release --locked -p m300-cups --target ${{ matrix.target }}
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: nfpm
+      - name: Install nfpm
+        run: |
+          go install github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0
+          echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
       - name: Package
         run: packaging/linux/build-packages.sh target/${{ matrix.target }}/release/m300 ${{ matrix.arch }} dist
       - uses: actions/upload-artifact@v4

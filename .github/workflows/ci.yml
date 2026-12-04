@@ -45,6 +45,15 @@ jobs:
       - name: Install CUPS
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y cups
+      # Only root may run the cupsd that comes with macOS, so the test that
+      # starts its own server uses the open-source CUPS. Apple's server is
+      # covered by the package install test.
+      - name: Install CUPS
+        if: runner.os == 'macOS'
+        run: |
+          brew install cups
+          echo "$(brew --prefix cups)/sbin" >> "$GITHUB_PATH"
+          echo "$(brew --prefix cups)/bin" >> "$GITHUB_PATH"
       - run: cargo test --workspace --locked
         env:
           # Fail instead of skipping when cupsd or cupstestppd is missing.
