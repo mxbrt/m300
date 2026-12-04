@@ -8,7 +8,7 @@ repository.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-hayro-interpret = "0.9"
+hayro.workspace = true
 m300-core.workspace = true
 
 [lints]

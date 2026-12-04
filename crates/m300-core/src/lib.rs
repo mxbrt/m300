@@ -5,6 +5,7 @@
 pub mod bitmap;
 pub mod decode;
 pub mod job;
+pub mod plan;
 pub mod protocol;
 pub mod rle;
 pub mod simulate;

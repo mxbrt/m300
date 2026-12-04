@@ -88,6 +88,21 @@ impl Bitmap {
         Some((first, last))
     }
 
+    /// Copies the rectangle from `(left, top)` to `(right, bottom)`, inclusive.
+    pub fn crop(&self, left: usize, top: usize, right: usize, bottom: usize) -> Bitmap {
+        let mut out = Bitmap::new(right + 1 - left, bottom + 1 - top);
+        for y in top..=bottom {
+            if let Some((first, last)) = self.row_span(y) {
+                for x in first.max(left)..=last.min(right) {
+                    if self.get(x, y) {
+                        out.set(x - left, y - top, true);
+                    }
+                }
+            }
+        }
+        out
+    }
+
     /// Whether the bitmap has no dots at all.
     pub fn is_empty(&self) -> bool {
         self.data.iter().all(|&b| b == 0)
@@ -133,6 +148,17 @@ mod tests {
         assert_eq!(b.count_dots(), 3);
         b.set(3, 1, false);
         assert_eq!(b.row_span(1), Some((17, 17)));
+    }
+
+    #[test]
+    fn crop_keeps_only_the_rectangle() {
+        let mut b = Bitmap::new(20, 5);
+        b.set(2, 1, true);
+        b.set(10, 2, true);
+        b.set(19, 4, true);
+        let c = b.crop(2, 1, 10, 2);
+        assert_eq!((c.width(), c.height(), c.count_dots()), (9, 2, 2));
+        assert!(c.get(0, 0) && c.get(8, 1));
     }
 
     #[test]

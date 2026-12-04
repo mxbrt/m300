@@ -21,7 +21,7 @@ fn pattern(width: usize, height: usize) -> Bitmap {
             state ^= state << 13;
             state ^= state >> 17;
             state ^= state << 5;
-            if state % 3 == 0 && x * 3 < width * 2 + y {
+            if state.is_multiple_of(3) && x * 3 < width * 2 + y {
                 bitmap.set(x, y, true);
             }
         }

@@ -20,7 +20,14 @@ In both, `crates/m300-pdf/tests/corpus.rs` confirms:
 
 ## PDF crate
 
-`hayro-interpret` 0.9 (pure Rust, MIT/Apache-2.0) is used. It interprets the page and calls back with each path, its transform, colour and stroke properties, which is the information the classifier needs. No C library is required, so the filter stays one static binary.
+`hayro` 0.9 (pure Rust, MIT/Apache-2.0) is used, for both jobs:
+
+- **Reading outlines:** its interpreter calls back with each path, its transform, colour and stroke properties.
+- **Rendering the engraving:** its rasteriser draws the page into a bitmap.
+
+No C library is required, so the filter stays one static binary.
+
+The rasteriser keeps its drawing device private, so there was no way to leave the cut lines out of the engraving. `third_party/hayro` is therefore a copy of the crate with a small filter hook added; its README lists the changes.
 
 ## Not checked yet
 

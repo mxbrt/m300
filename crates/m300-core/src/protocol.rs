@@ -348,7 +348,7 @@ impl Encoder {
             xf = 0.0;
         }
 
-        if self.resolution.effective_dpi() % 333 == 0 {
+        if self.resolution.effective_dpi().is_multiple_of(333) {
             yf = self.even_out_333(yf, bottom_up);
         }
 

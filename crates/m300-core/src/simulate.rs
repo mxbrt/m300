@@ -230,7 +230,7 @@ pub fn simulate_commands(commands: &[Located], machine: Machine) -> Simulation {
                     "PA" => {}
                     _ => continue,
                 }
-                for pair in numbers.chunks_exact(2) {
+                for pair in numbers.as_chunks::<2>().0 {
                     let target = to_page(pair[0], pair[1]);
                     if pen_down {
                         current.get_or_insert_with(|| vec![position]).push(target);
@@ -239,7 +239,7 @@ pub fn simulate_commands(commands: &[Located], machine: Machine) -> Simulation {
                 }
             }
             Command::Coordinates(numbers) if vector_mode => {
-                for pair in numbers.chunks_exact(2) {
+                for pair in numbers.as_chunks::<2>().0 {
                     let target = to_page(pair[0], pair[1]);
                     if pen_down {
                         current.get_or_insert_with(|| vec![position]).push(target);

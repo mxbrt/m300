@@ -34,7 +34,8 @@
           clippy = m300.overrideAttrs (old: {
             pname = "m300-clippy";
             nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.clippy ];
-            buildPhase = "cargo clippy --workspace --all-targets --offline -- -D warnings";
+            # third_party/hayro is upstream code and keeps its own style.
+            buildPhase = "cargo clippy --workspace --exclude m300-hayro --all-targets --offline -- -D warnings";
             doCheck = false;
             installPhase = "touch $out";
           });
