@@ -7,3 +7,4 @@ pub mod decode;
 pub mod job;
 pub mod protocol;
 pub mod rle;
+pub mod simulate;
