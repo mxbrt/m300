@@ -369,7 +369,11 @@ fn execute(
                     find_device(&listing)?
                 }
             };
-            let ppd_file = std::env::temp_dir().join(format!("m300-{}.ppd", std::process::id()));
+            // A name of its own for every run, also within one process.
+            static RUN: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+            let run = RUN.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            let ppd_file =
+                std::env::temp_dir().join(format!("m300-{}-{run}.ppd", std::process::id()));
             let arguments: Vec<String> = [
                 "-p",
                 &queue,

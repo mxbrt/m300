@@ -270,7 +270,10 @@ pub fn generate(set: &ProfileSet, filter: &str) -> String {
         "*% Do not edit: change the profiles file and regenerate with `m300 setup`."
     ));
     line(format_args!("*FormatVersion: \"4.3\""));
-    line(format_args!("*FileVersion: \"{version}\""));
+    // A PPD's FileVersion may hold only digits and dots, so a pre-release
+    // suffix such as "-rc.1" is left out here. The NickName has it in full.
+    let file_version = version.split(['-', '+']).next().unwrap_or(version);
+    line(format_args!("*FileVersion: \"{file_version}\""));
     line(format_args!("*LanguageVersion: English"));
     line(format_args!("*LanguageEncoding: ISOLatin1"));
     line(format_args!("*PCFileName: \"M300.PPD\""));
@@ -558,6 +561,21 @@ mod tests {
             ppd.lines().all(|l| l.len() <= 255),
             "PPD lines may be 255 characters at most"
         );
+    }
+
+    #[test]
+    fn the_file_version_is_numeric_also_for_pre_releases() {
+        let ppd = generate(&ProfileSet::defaults(), "pdftom300");
+        let version = ppd
+            .lines()
+            .find_map(|l| l.strip_prefix("*FileVersion: "))
+            .unwrap()
+            .trim_matches('"');
+        assert!(
+            !version.is_empty() && version.chars().all(|c| c.is_ascii_digit() || c == '.'),
+            "{version}"
+        );
+        assert!(env!("CARGO_PKG_VERSION").starts_with(version));
     }
 
     #[test]
