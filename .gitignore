@@ -4,3 +4,4 @@
 .direnv/
 # Proprietary ULS files live only on the local `python` branch.
 /vendor/
+*.profraw
