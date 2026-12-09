@@ -27,7 +27,7 @@ In both, `crates/m300-pdf/tests/corpus.rs` confirms:
 
 No C library is required, so the filter stays one static binary.
 
-The rasteriser keeps its drawing device private, so there was no way to leave the cut lines out of the engraving. `third_party/hayro` is therefore a copy of the crate with a small filter hook added; its README lists the changes.
+The rasteriser keeps its drawing device private, so there was no way to leave the cut lines out of the engraving. The driver therefore uses a fork of the crate with a small filter hook added: branch [`path-filter-0.9`](https://github.com/mxbrt/hayro/tree/path-filter-0.9) of `mxbrt/hayro`, pinned by commit in `Cargo.toml`. Upstream has been asked whether it would take such a feature ([hayro#1967](https://github.com/LaurenzV/hayro/issues/1967)).
 
 ## The CUPS sandbox on macOS
 

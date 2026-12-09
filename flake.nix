@@ -15,7 +15,11 @@
           pname = "m300";
           version = (pkgs.lib.importTOML ./Cargo.toml).workspace.package.version;
           src = pkgs.lib.cleanSource ./.;
-          cargoLock.lockFile = ./Cargo.lock;
+          cargoLock = {
+            lockFile = ./Cargo.lock;
+            # hayro comes from a git branch; see Cargo.toml.
+            allowBuiltinFetchGit = true;
+          };
           # Tests validate the PPD with cupstestppd and print through a private cupsd.
           nativeCheckInputs = [ pkgs.cups ];
           M300_REQUIRE_CUPS = "1";
@@ -51,8 +55,7 @@
           clippy = m300.overrideAttrs (old: {
             pname = "m300-clippy";
             nativeBuildInputs = old.nativeBuildInputs ++ [ pkgs.clippy ];
-            # third_party/hayro is upstream code and keeps its own style.
-            buildPhase = "cargo clippy --workspace --exclude m300-hayro --all-targets --offline -- -D warnings";
+            buildPhase = "cargo clippy --workspace --all-targets --offline -- -D warnings";
             doCheck = false;
             installPhase = "touch $out";
           });

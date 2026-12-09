@@ -10,7 +10,7 @@ cd "$(dirname "$0")/.."
 out=${1:-site}
 mkdir -p "$out"
 mdbook build --dest-dir "$(cd "$out" && pwd)"
-RUSTDOCFLAGS="-D warnings" cargo doc --workspace --exclude m300-hayro --no-deps --locked
+RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
 rm -rf "$out/api"
 cp -R target/doc "$out/api"
 # The API reference has no page of its own at its root.

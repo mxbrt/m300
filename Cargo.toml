@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/*", "third_party/hayro"]
+members = ["crates/*"]
 
 [workspace.package]
 version = "0.1.0-rc.2"
@@ -13,7 +13,10 @@ rust-version = "1.92"
 m300-core = { path = "crates/m300-core" }
 m300-pdf = { path = "crates/m300-pdf" }
 m300-profile = { path = "crates/m300-profile" }
-hayro = { package = "m300-hayro", path = "third_party/hayro" }
+# hayro 0.9.0 with a path filter, so that cut lines can be left out of the
+# engraving: branch path-filter-0.9 of the fork. Upstream is asked about it in
+# https://github.com/LaurenzV/hayro/issues/1967.
+hayro = { git = "https://github.com/mxbrt/hayro", rev = "e7dd23d892fad0fa2f7190395bc837445fa5b203" }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

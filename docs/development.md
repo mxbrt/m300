@@ -16,7 +16,6 @@ Without Nix you need a Rust toolchain; the tests that print through CUPS also ne
 | `crates/m300-pdf` | Reads a print PDF: cut lines, colour-to-pen rules, rendering, dithering |
 | `crates/m300-profile` | Profiles, the PPD file, job options, `.LAS` import |
 | `crates/m300-cups` | The program: CUPS filter and admin tool |
-| `third_party/hayro` | A patched copy of the hayro PDF renderer; its README says what was changed |
 | `tests/fixtures` | Reference bytes from the vendor driver, a Windows capture, print PDFs |
 | `packaging/` | Installers and the install test |
 | `ci/` | Scripts for coverage and documentation |

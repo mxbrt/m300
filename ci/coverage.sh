@@ -3,12 +3,12 @@
 #
 #   ci/coverage.sh [output-directory]
 #
-# Needs cargo-llvm-cov. third_party/ is upstream code and is left out.
+# Needs cargo-llvm-cov.
 set -eu
 cd "$(dirname "$0")/.."
 out=${1:-site/coverage}
 mkdir -p "$out"
-ignore='third_party/|/tests/|/examples/'
+ignore='/tests/|/examples/'
 
 cargo llvm-cov --workspace --locked --no-report
 cargo llvm-cov report --ignore-filename-regex "$ignore" --html --output-dir "$out/report"

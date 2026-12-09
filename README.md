@@ -40,6 +40,6 @@ See [docs/development.md](docs/development.md).
 
 ## Licence
 
-MIT, see [LICENSE](LICENSE). `third_party/hayro` is a patched copy of the [hayro](https://github.com/LaurenzV/hayro) PDF renderer, licensed Apache-2.0 or MIT.
+MIT, see [LICENSE](LICENSE). PDF pages are rendered with [hayro](https://github.com/LaurenzV/hayro), licensed Apache-2.0 or MIT, in a [fork](https://github.com/mxbrt/hayro/tree/path-filter-0.9) with one small addition.
 
 This project is not affiliated with Universal Laser Systems.

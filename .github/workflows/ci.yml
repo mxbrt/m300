@@ -26,8 +26,7 @@ jobs:
           components: rustfmt, clippy
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
-      # third_party/hayro is upstream code and keeps its own style.
-      - run: cargo clippy --workspace --exclude m300-hayro --all-targets --locked -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - name: Shell scripts parse
         run: for f in packaging/*.sh packaging/*/*.sh packaging/macos/scripts/*; do sh -n "$f"; done
 

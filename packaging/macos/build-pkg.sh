@@ -38,7 +38,7 @@ for name in m300 pdftom300; do
 done
 install -m 755 packaging/macos/uninstall.sh "$root/Library/Printers/M300/uninstall.sh"
 install -m 644 LICENSE "$root/Library/Printers/M300/LICENSE"
-install -m 644 third_party/hayro/LICENSE-MIT "$root/Library/Printers/M300/LICENSE-hayro"
+install -m 644 packaging/LICENSE-hayro "$root/Library/Printers/M300/LICENSE-hayro"
 
 mkdir -p "$out"
 pkgbuild \

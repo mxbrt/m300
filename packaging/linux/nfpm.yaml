@@ -27,7 +27,7 @@ contents:
       mode: 0755
   - src: LICENSE
     dst: /usr/share/doc/m300/LICENSE
-  - src: third_party/hayro/LICENSE-MIT
+  - src: packaging/LICENSE-hayro
     dst: /usr/share/doc/m300/LICENSE-hayro
   - src: README.md
     dst: /usr/share/doc/m300/README.md
