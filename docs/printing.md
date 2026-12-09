@@ -37,6 +37,8 @@ Use exactly these colours. A colour that is not a pen colour goes to the pen it 
 
 Engraving is what you see: an object on top hides what is under it, and white engraves nothing, so a white shape can mask part of an engraving. Cut lines are different: they are cut even when another object covers them, and two outlines on top of each other are cut twice.
 
+The laser cuts along the middle of the line and removes some material on both sides. On 3 mm poplar plywood with the Wood profile the cut is about 0.25 mm wide: a square drawn 20 mm wide came out as a 19.7 mm piece and a 20.2 mm hole. The driver does not correct for this; draw parts that must fit larger by that amount.
+
 The laser engraves first, pen by pen, then cuts, pen by pen. Within a pen, inner shapes are cut before the shapes around them, so a part does not drop out before its holes are cut.
 
 ## Printing
@@ -46,7 +48,7 @@ Print as usual and choose the printer **M300**. The driver's settings are in the
 | Option | Choices | Meaning |
 |---|---|---|
 | Material profile | your profiles | Power, speed and pulse rate for every pen |
-| Engraving resolution | 1000, 500, 333, 250, 200 dpi | Finer is slower |
+| Engraving resolution | 1000, 500, 333, 250, 200 dpi | Finer is slower, and darker: see below |
 | Shades | Halftone pattern, Error diffusion, Black and white | How greys and tints become dots |
 | Engraving direction | Both directions, Left to right, Right to left | Both is fastest |
 | Engrave from | Top, Bottom | Bottom-up keeps smoke off finished areas on some materials |
@@ -56,6 +58,8 @@ Print as usual and choose the printer **M300**. The driver's settings are in the
 | Invert | On, Off | Engraves the negative |
 
 Every option except the profile starts at **As in the profile**.
+
+A profile's power and speed belong to its resolution. They are sent unchanged at any other, as the Windows driver does: at 1000 dpi the lines are twice as dense as at 500 dpi, so the engraving comes out darker and deeper, and at 200 dpi lighter. For a finer resolution, lower the power or raise the speed.
 
 Make sure the application prints at 100 % scale and does not add margins or "fit to page".
 

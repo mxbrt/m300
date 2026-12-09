@@ -1,6 +1,6 @@
 # Implementation plan: M-300 CUPS driver in Rust
 
-Status: plan agreed 2026-12-04. All phases are implemented and pass locally (`nix flake check`). Open: the first push and CI run, which is where everything that needs a GitHub runner is verified, and the hardware checklist (`docs/hardware-checklist.md`).
+Status: plan agreed 2026-12-04. All phases are implemented and released as 0.1.0-rc.1. The hardware checklist (`docs/hardware-checklist.md`) was run on macOS 15.7 on 2026-12-09 and passed; macOS 26 and Linux have not been tried with the machine. What comes next is in `ROADMAP.md`.
 
 Workflow: commits are local on `main`; pushing to GitHub and running CI happens once, at the end. Everything that needs a GitHub runner (the macOS 26 sandbox check, system-level install tests, Pages, releases) is therefore verified last, and the workflows are written but unexercised until then.
 

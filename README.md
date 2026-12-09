@@ -24,7 +24,7 @@ lp -d M300 -o Profile=wood drawing.pdf           # or print from any application
 
 ## Status
 
-The driver is complete and tested without the machine: its output matches the vendor driver byte for byte, and prints run through a real CUPS server in the tests. This version has not yet run on a real M-300; the [hardware checklist](docs/hardware-checklist.md) lists what remains.
+The driver has run on a real M-300 from macOS 15, printing from Preview, Inkscape and the command line: cutting, engraving at all five resolutions, and every option but Invert. The [hardware checklist](docs/hardware-checklist.md) records the results. It has not yet been tried with the machine on macOS 26 or on Linux; there it is tested without the machine only.
 
 A laser cutter can start a fire. Never leave it running unattended.
 
