@@ -106,19 +106,13 @@ jobs:
     name: Packages
     uses: ./.github/workflows/packages.yml
 
-  pages:
-    name: Publish documentation and coverage
+  site:
+    name: Assemble the site
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     # Not the test matrix: a failure there is what the CI badge reports, and
     # should not take the documentation and the other badges down.
     needs: [docs, coverage]
     runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -132,5 +126,19 @@ jobs:
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site
+
+  # A job of its own: deploying in the job that uploads the site fails,
+  # because the upload is not yet listed when the deployment looks for it.
+  pages:
+    name: Publish documentation and coverage
+    needs: site
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
       - id: deploy
         uses: actions/deploy-pages@v5
