@@ -14,7 +14,7 @@
 | `m300 render FILE.pdf` | Shows what a job would do; `--job` and `--preview` write the job and a picture |
 | `m300 decode FILE` | Lists the commands in a job file |
 | `m300 devices` | Lists USB adapters the laser may be connected to |
-| `m300 send FILE --device ADDRESS` | Sends a job file straight to the laser, without CUPS |
+| `m300 send FILE` | Sends a job file straight to the laser, without CUPS. With several adapters, `--device ADDRESS` names one as `m300 devices` lists it, such as `067b:2305`; a device file such as `/dev/usb/lp0` works too |
 | `m300 ppd` | Prints the PPD file that `setup` installs |
 
 Every command explains its options with `--help`.
@@ -41,12 +41,11 @@ Each of the first eight also accepts `Profile`, meaning "as in the profile".
 | Variable | Meaning |
 |---|---|
 | `M300_PROFILES` | Use this profiles file instead of the installed one |
-| `M300_USB_WAIT` | Seconds the backend waits for the adapter to appear (default 30) |
 
 ## Files
 
 | Path | Contents |
 |---|---|
-| `/Library/Printers/M300/` (macOS) | The program, under its three names, and the uninstaller |
-| `/usr/bin/m300`, `/usr/lib/cups/filter/pdftom300`, `/usr/lib/cups/backend/m300usb` (Linux) | The program in its three roles |
+| `/Library/Printers/M300/` (macOS) | The program, as `m300` and as the filter `pdftom300`, and the uninstaller |
+| `/usr/bin/m300`, `/usr/lib/cups/filter/pdftom300` (Linux) | The program in its two roles |
 | `/Library/Application Support/m300/profiles.toml`, `/etc/m300/profiles.toml` | Your profiles, if you created the file |

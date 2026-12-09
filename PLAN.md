@@ -39,6 +39,8 @@ From macOS 26.2 on, `cupsd` ignores `cups-files.conf` and always runs filters an
 
   Which one is used on a given system is decided at install time by the admin command. Options 1 and 2 are built; option 3 is built only if the hardware test shows both fail on macOS 26.
 
+  **Update 2026-12-09:** option 2 was built as the `m300usb` backend and shipped in 0.1.0-rc.1. On the real machine, on macOS 15.7, option 1 sent every job and option 2 was never needed, so it was removed; `usb` is now the only transport. If `usb` fails on macOS 26, the backend can be restored from the git history (last present in `v0.1.0-rc.1`).
+
 ### Components
 
 | Path | Contents |
@@ -46,7 +48,7 @@ From macOS 26.2 on, `cupsd` ignores `cups-files.conf` and always runs filters an
 | `crates/m300-core` | Protocol encoder, RLE, job assembly, decoder, planner, simulator |
 | `crates/m300-pdf` | PDF parsing, vector/raster classification, rasterising, dithering |
 | `crates/m300-profile` | Profile schema, defaults, `.LAS` importer, PPD generator and reader |
-| `crates/m300-cups` | The single binary: filter, backend, admin subcommands |
+| `crates/m300-cups` | The single binary: filter and admin subcommands |
 | `tests/fixtures` | Golden job bytes, captured print PDFs, the Windows capture |
 | `packaging/` | pkg, deb, rpm definitions and install scripts |
 | `docs/` | User guide, protocol reference, hardware checklist |
@@ -122,7 +124,7 @@ Ordered from safest to riskiest.
 | Risk | Mitigation |
 |---|---|
 | macOS 26 strict sandbox blocks something the filter needs | Filter needs only stdin, stdout and its PPD; verified on a `macos-26` runner in phase 2 |
-| USB access from `cupsd` on macOS 26 cannot be tested without the adapter | Three transport options; first two built, third specified |
+| USB access from `cupsd` on macOS 26 cannot be tested without the adapter | Three transport options; the first is in use, the second was built and removed (see above), the third is specified |
 | Inkscape's print path does not deliver clean vectors | Fallback: export PDF and print that; settled in phase 2 |
 | The chosen pure-Rust PDF crate mishandles real print output | Corpus tests; pdfium fallback |
 | Firmware behaviour for features never run on the machine | Hardware checklist |

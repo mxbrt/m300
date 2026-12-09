@@ -2,7 +2,7 @@
 
 ## The job does not arrive at the laser
 
-Look at the printer's status first. It carries the driver's last message:
+Look at the printer's status first. It carries the last message of the driver or of the printing system:
 
 ```sh
 lpstat -p M300
@@ -10,12 +10,10 @@ lpstat -p M300
 
 | Message | Meaning and fix |
 |---|---|
-| `the USB adapter was not found; is it plugged in?` | Plug in the adapter. With several USB printers, set the device with `m300 setup --device` |
-| `the transfer stopped after N of M bytes ... switch it off and on` | The cable or adapter failed mid-job. The laser holds half a job: switch it off and on, check the parallel cable, print again. The driver never resends such a job by itself |
-| `the laser is busy, waiting` | The laser is not taking data, for example because its memory is full or it is running a job. The driver waits up to ten minutes |
 | `there is nothing to engrave or cut on the page` | Nothing on the page is in the colour of a pen that engraves or cuts. The message says what was left out |
 | `there is no profile "x"` | The profile was removed. Run `sudo m300 setup` and choose another |
 | `Filter failed`, without more | See the CUPS log below |
+| `The printer is offline.` | The printing system cannot find the adapter. Plug it in; the job waits in the queue and is sent by itself once the adapter is back. Moving the adapter to another USB port needs no new setup. To test the connection without the printing system, see [below](#sending-a-job-without-cups) |
 
 A job whose preparation failed stays in the queue, held. Remove it with `cancel -a M300`.
 
@@ -62,3 +60,11 @@ sudo m300 send drawing.m300
 ```
 
 `m300 decode drawing.m300` lists what the job contains.
+
+`m300 send` reports what went wrong:
+
+| Message | Meaning and fix |
+|---|---|
+| `the USB adapter was not found; is it plugged in?` | Plug in the adapter. With several USB printers, name the adapter with `--device`, as `m300 devices` lists it |
+| `the transfer stopped after N of M bytes ... switch it off and on` | The cable or adapter failed mid-job. The laser holds half a job: switch it off and on, check the parallel cable, send again |
+| `the laser is busy, waiting` | The laser is not taking data, for example because its memory is full or it is running a job. The command waits up to ten minutes |

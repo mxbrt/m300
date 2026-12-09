@@ -52,7 +52,7 @@ jobs:
       - name: Files are in place
         run: |
           ls -la /Library/Printers/M300 /usr/local/bin/m300 "/Library/Printers/PPDs/Contents/Resources/ULS M-300.ppd"
-          ls -la /usr/libexec/cups/backend/m300usb || echo "NOTE: the USB backend could not be installed on this macOS"
+          test ! -e /usr/libexec/cups/backend/m300usb
       - name: Print through the system's CUPS
         run: sudo packaging/test-install.sh
       - name: Uninstall

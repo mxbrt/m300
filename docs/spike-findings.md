@@ -42,11 +42,19 @@ Checked on macOS 15.7 with CUPS 2.4.20 from Nix, run as an ordinary user in a sc
 Checked on GitHub's `macos-15` and `macos-26` runners (macOS 26.7.2) by `packaging/test-install.sh`, after installing the package:
 
 - **The filter runs under Apple's `cupsd`**, which since macOS 26.2 always uses the strict sandbox. A document printed with `lp` came out as exactly the job `m300 render` predicts.
-- **A third-party backend can still be installed.** The installer could write `m300usb` to `/usr/libexec/cups/backend`, and `lpinfo -v` lists it, so `cupsd` runs it for device discovery.
+- **A third-party backend can still be installed.** The installer of version 0.1.0-rc.1 could write a backend of its own, `m300usb`, to `/usr/libexec/cups/backend`, and `lpinfo -v` listed it, so `cupsd` ran it for device discovery.
 - **The package installs unsigned** from the command line. In Finder, macOS asks for confirmation first.
 
 ## Not checked yet
 
 - **A print from Inkscape's own print dialog.** It needs a person at the GUI. The Cairo export is the closest stand-in; forum reports describe scaling and page-size problems in the dialog path.
 - **Chrome.** Headless Chrome ignores the SVG's page size without a printer to take it from, so its output said nothing about the driver and was left out.
-- **Opening the USB adapter from a backend under the sandbox.** Discovery works, but sending needs the adapter; part of the [hardware checklist](hardware-checklist.md).
+- **Sending to the USB adapter on macOS 26 and on Linux.** On macOS 15.7 the system's `usb` backend sends jobs to the adapter (2026-12-09); the other systems are part of the [hardware checklist](hardware-checklist.md).
+
+## The driver's own USB backend, removed
+
+Until 0.1.0-rc.1 the driver had a CUPS backend of its own, `m300usb`, as a second way to reach the adapter in case the system's `usb` backend could not. On the real machine, on macOS 15.7, the system's backend sent every job, and ours was never needed. It was removed on 2026-12-09 to leave one transport to test and document.
+
+If `usb` turns out not to work on macOS 26, the backend can be restored from the git history (`crates/m300-cups/src/backend.rs` and its packaging, last present in `v0.1.0-rc.1`). The option after that is the stock `socket` backend talking to a small helper that owns the USB device outside the sandbox.
+
+`m300 devices` and `m300 send` still talk to the adapter directly, for diagnosis.

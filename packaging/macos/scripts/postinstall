@@ -11,14 +11,9 @@ ppds=/Library/Printers/PPDs/Contents/Resources
 mkdir -p "$ppds"
 "$dir/m300" ppd > "$ppds/ULS M-300.ppd" || echo "m300: could not write the PPD" >&2
 
-# The USB backend. CUPS only looks for backends in its own directory, which
-# macOS may not let us write to; the driver then relies on the system's own
-# USB backend, which `m300 setup` prefers anyway.
-if install -m 700 -o root -g wheel "$dir/m300usb" /usr/libexec/cups/backend/m300usb 2>/dev/null; then
-    echo "m300: installed the USB backend"
-else
-    echo "m300: the USB backend could not be installed; using the system's USB backend"
-fi
+# Version 0.1.0-rc.1 installed a USB backend of its own. The driver now uses
+# the system's; remove what an upgrade would leave behind.
+rm -f /usr/libexec/cups/backend/m300usb "$dir/m300usb"
 
 # Create or refresh the queue if the adapter is plugged in. Without it the
 # user runs `sudo m300 setup` later.

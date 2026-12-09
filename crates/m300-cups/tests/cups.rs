@@ -11,7 +11,7 @@
 //! `M300_CUPS_SANDBOX=strict` is set. The release build, which links only
 //! system libraries, is tested in strict mode.
 //!
-//! Needs `cupsd`, `lp`, `lpadmin`, `lpstat` and `lpinfo`. Where they are
+//! Needs `cupsd`, `lp`, `lpadmin` and `lpstat`. Where they are
 //! missing the test is skipped with a note, unless `M300_REQUIRE_CUPSD` is
 //! set. The `cupsd` that comes with macOS counts as missing: only root may
 //! run it. On macOS the system's server is tested by
@@ -103,9 +103,9 @@ impl Drop for Server {
     }
 }
 
-/// Starts a private CUPS server whose only extra backend is ours.
+/// Starts a private CUPS server without backends: the test's queue writes to a file.
 fn start(sandbox: &Sandbox) -> Option<Server> {
-    let missing: Vec<&str> = ["cupsd", "lp", "lpadmin", "lpstat", "lpinfo"]
+    let missing: Vec<&str> = ["cupsd", "lp", "lpadmin", "lpstat"]
         .into_iter()
         .filter(|t| find(t).is_none())
         .collect();
@@ -131,8 +131,8 @@ fn start(sandbox: &Sandbox) -> Option<Server> {
     ] {
         std::fs::create_dir_all(root.join(dir)).unwrap();
     }
-    // The server's own helper programs, without the stock backends: device
-    // discovery then only runs ours and stays quick.
+    // The server's own helper programs, without the stock backends: nothing
+    // here needs a device.
     let config = find("cups-config");
     let ask = |what: &str| config.as_deref().and_then(|c| output_of(c, &[what]));
     let server_bin = ask("--serverbin").map(PathBuf::from).or_else(|| {
@@ -150,7 +150,6 @@ fn start(sandbox: &Sandbox) -> Option<Server> {
             }
         }
     }
-    std::fs::copy(sandbox.path("m300usb"), root.join("bin/backend/m300usb")).unwrap();
     let data_dir = ask("--datadir").unwrap_or_else(|| "/usr/share/cups".to_owned());
 
     let user = output_of(Path::new("id"), &["-un"]).expect("id -un");
@@ -225,14 +224,6 @@ fn printing_through_cups_produces_the_laser_job() {
     let Some(server) = start(&sandbox) else {
         return;
     };
-
-    // Device discovery finds our backend.
-    let devices = text(&server.tool("lpinfo", &["-v"]).stdout);
-    assert!(
-        devices.contains("direct m300usb"),
-        "lpinfo -v:\n{devices}\n{}",
-        server.log()
-    );
 
     // A queue that writes to a file instead of the laser.
     let ppd = sandbox.ppd();

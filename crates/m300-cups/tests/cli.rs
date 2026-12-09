@@ -364,12 +364,12 @@ fn setup_shows_its_plan_in_a_dry_run() {
         "setup",
         "--dry-run",
         "--device",
-        "m300usb://067b/2305",
+        "usb://Prolific/IEEE-1284%20Controller",
         "--queue",
         "Laser",
     ]));
     assert!(
-        plan.contains("would create queue Laser for m300usb://067b/2305"),
+        plan.contains("would create queue Laser for usb://Prolific/IEEE-1284%20Controller"),
         "{plan}"
     );
     assert!(
@@ -377,22 +377,7 @@ fn setup_shows_its_plan_in_a_dry_run() {
         "{plan}"
     );
     assert!(
-        plan.contains("lpadmin -p Laser -E -v m300usb://067b/2305 -P "),
+        plan.contains("lpadmin -p Laser -E -v usb://Prolific/IEEE-1284%20Controller -P "),
         "{plan}"
-    );
-}
-
-#[test]
-fn the_backend_role_lists_devices_for_cups() {
-    let sandbox = Sandbox::new("cli-backend");
-    let output = std::process::Command::new(sandbox.path("m300usb"))
-        .output()
-        .unwrap();
-    assert!(output.status.success());
-    let listing = text(&output.stdout);
-    assert!(listing.lines().count() >= 1);
-    assert!(
-        listing.lines().all(|l| l.starts_with("direct m300usb")),
-        "{listing}"
     );
 }

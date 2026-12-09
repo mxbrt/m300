@@ -29,11 +29,11 @@ if otool -L "$work/m300" | grep -q /nix/store; then
     exit 1
 fi
 
-# The program is installed three times, once per role; its file name
-# selects the role.
+# The program is installed twice, once per role; its file name selects the
+# role.
 root=$work/root
 install -d "$root/Library/Printers/M300"
-for name in m300 pdftom300 m300usb; do
+for name in m300 pdftom300; do
     install -m 755 "$work/m300" "$root/Library/Printers/M300/$name"
 done
 install -m 755 packaging/macos/uninstall.sh "$root/Library/Printers/M300/uninstall.sh"

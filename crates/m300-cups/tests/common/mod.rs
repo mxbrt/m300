@@ -1,10 +1,10 @@
-//! Helpers for running the built program in its three roles.
+//! Helpers for running the built program in its two roles.
 #![allow(dead_code)]
 
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-/// A scratch directory holding the program under its three names.
+/// A scratch directory holding the program under its two names.
 pub struct Sandbox {
     pub dir: PathBuf,
 }
@@ -14,7 +14,7 @@ impl Sandbox {
         let dir = std::env::temp_dir().join(format!("m300-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        for role in ["m300", "pdftom300", "m300usb"] {
+        for role in ["m300", "pdftom300"] {
             std::fs::copy(env!("CARGO_BIN_EXE_m300"), dir.join(role)).unwrap();
         }
         Sandbox { dir }

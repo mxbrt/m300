@@ -15,7 +15,6 @@ else
 fi
 
 test -x /usr/lib/cups/filter/pdftom300
-test "$(stat -c %a /usr/lib/cups/backend/m300usb)" = 700
 test -s /usr/share/ppd/m300/m300.ppd
 
 # Containers have no service manager; start the scheduler by hand.

@@ -1,4 +1,7 @@
-//! Sending a job to the laser through a USB-to-parallel adapter.
+//! Sending a job to the laser through a USB-to-parallel adapter, without
+//! CUPS. Printing goes through CUPS's own `usb` backend; this is what
+//! `m300 devices` and `m300 send` use to tell driver problems from
+//! printing-system problems.
 //!
 //! The adapter is a USB printer-class device with one bulk OUT endpoint. It
 //! can be left stalled by an earlier transfer, so the endpoint's halt is
@@ -11,8 +14,6 @@ use std::time::Duration;
 use nusb::MaybeFuture;
 use nusb::descriptors::TransferType;
 use nusb::transfer::{Bulk, Direction, Out, TransferError};
-
-use crate::BACKEND_NAME;
 
 /// USB interface class of printers.
 const PRINTER_CLASS: u8 = 7;
@@ -40,17 +41,15 @@ pub struct Adapter {
 }
 
 impl Adapter {
-    /// The device URI that selects this adapter.
-    pub fn uri(&self) -> String {
-        let mut uri = format!(
-            "{BACKEND_NAME}://{:04x}/{:04x}",
-            self.vendor_id, self.product_id
-        );
+    /// The address that selects this adapter: vendor and product
+    /// identifier, and the serial number if there is one.
+    pub fn address(&self) -> String {
+        let mut address = format!("{:04x}:{:04x}", self.vendor_id, self.product_id);
         if let Some(serial) = self.serial.as_deref().filter(|s| is_plain(s)) {
-            uri.push_str("?serial=");
-            uri.push_str(serial);
+            address.push('/');
+            address.push_str(serial);
         }
-        uri
+        address
     }
 }
 
@@ -61,7 +60,7 @@ fn is_plain(text: &str) -> bool {
             .all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_')
 }
 
-/// Which adapter a device URI asks for.
+/// Which adapter a device address asks for.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Selector {
     /// Vendor and product identifier, or `None` for "the only adapter".
@@ -71,26 +70,23 @@ pub struct Selector {
 }
 
 impl Selector {
-    /// Reads a device URI such as `m300usb://067b/2305?serial=A1`, or
-    /// `m300usb:` for "the only adapter".
-    pub fn parse(uri: &str) -> Result<Self, String> {
-        let bad =
-            || format!("{uri:?} is not a device address; it looks like {BACKEND_NAME}://067b/2305");
-        let rest = uri
-            .strip_prefix(BACKEND_NAME)
-            .and_then(|r| r.strip_prefix(':'))
-            .ok_or_else(bad)?;
-        let rest = rest.trim_start_matches('/');
-        if rest.is_empty() {
-            return Ok(Selector::default());
-        }
-        let (ids, query) = rest.split_once('?').unwrap_or((rest, ""));
-        let (vendor, product) = ids.split_once('/').ok_or_else(bad)?;
-        let hex = |text: &str| u16::from_str_radix(text, 16).map_err(|_| bad());
-        let serial = query
-            .split('&')
-            .find_map(|part| part.strip_prefix("serial="))
-            .map(str::to_owned);
+    /// Reads a device address such as `067b:2305`, or `067b:2305/A1` with
+    /// a serial number, as `m300 devices` prints them.
+    pub fn parse(address: &str) -> Result<Self, String> {
+        let bad = || format!("{address:?} is not a device address; it looks like 067b:2305");
+        let (ids, serial) = match address.split_once('/') {
+            Some((_, "")) => return Err(bad()),
+            Some((ids, serial)) => (ids, Some(serial.to_owned())),
+            None => (address, None),
+        };
+        let (vendor, product) = ids.split_once(':').ok_or_else(bad)?;
+        let hex = |text: &str| {
+            if text.len() == 4 {
+                u16::from_str_radix(text, 16).map_err(|_| bad())
+            } else {
+                Err(bad())
+            }
+        };
         Ok(Selector {
             ids: Some((hex(vendor)?, hex(product)?)),
             serial,
@@ -114,10 +110,10 @@ impl Selector {
             [one] => Ok(one),
             [] => Err("the USB adapter was not found; is it plugged in?".to_owned()),
             _ => {
-                let uris: Vec<String> = found.iter().map(|a| a.uri()).collect();
+                let addresses: Vec<String> = found.iter().map(|a| a.address()).collect();
                 Err(format!(
                     "several USB adapters match; choose one of {}",
-                    uris.join(", ")
+                    addresses.join(", ")
                 ))
             }
         }
@@ -598,11 +594,15 @@ mod tests {
     #[test]
     fn device_addresses_round_trip() {
         let mut adapter = prolific();
-        assert_eq!(adapter.uri(), "m300usb://067b/2305");
-        assert!(Selector::parse(&adapter.uri()).unwrap().matches(&adapter));
+        assert_eq!(adapter.address(), "067b:2305");
+        assert!(
+            Selector::parse(&adapter.address())
+                .unwrap()
+                .matches(&adapter)
+        );
         adapter.serial = Some("A1-b2".into());
-        assert_eq!(adapter.uri(), "m300usb://067b/2305?serial=A1-b2");
-        let selector = Selector::parse(&adapter.uri()).unwrap();
+        assert_eq!(adapter.address(), "067b:2305/A1-b2");
+        let selector = Selector::parse(&adapter.address()).unwrap();
         assert_eq!(
             selector,
             Selector {
@@ -617,18 +617,19 @@ mod tests {
         );
         adapter.serial = Some("odd serial/?".into());
         assert_eq!(
-            adapter.uri(),
-            "m300usb://067b/2305",
+            adapter.address(),
+            "067b:2305",
             "unsafe serials are left out"
         );
 
-        assert_eq!(Selector::parse("m300usb:").unwrap(), Selector::default());
-        assert_eq!(Selector::parse("m300usb://").unwrap(), Selector::default());
         for bad in [
             "usb://067b/2305",
-            "m300usb://067b",
-            "m300usb://xyz/2305",
-            "m300usb",
+            "m300usb://067b/2305",
+            "067b",
+            "xyz:2305",
+            "67b:2305",
+            "067b:2305/",
+            "",
         ] {
             assert!(
                 Selector::parse(bad)
@@ -649,17 +650,13 @@ mod tests {
         };
         let both = [prolific(), other.clone()];
         assert_eq!(
-            Selector::parse("m300usb://067b/2305")
-                .unwrap()
-                .pick(&both)
-                .unwrap(),
+            Selector::parse("067b:2305").unwrap().pick(&both).unwrap(),
             &both[0]
         );
         assert_eq!(Selector::default().pick(&both[..1]).unwrap(), &both[0]);
         let several = Selector::default().pick(&both).unwrap_err();
         assert!(
-            several.contains("several USB adapters")
-                && several.contains("m300usb://04b8/0005?serial=X"),
+            several.contains("several USB adapters") && several.contains("04b8:0005/X"),
             "{several}"
         );
         assert!(
@@ -669,7 +666,7 @@ mod tests {
                 .contains("is it plugged in")
         );
         assert!(
-            Selector::parse("m300usb://1111/2222")
+            Selector::parse("1111:2222")
                 .unwrap()
                 .pick(&both)
                 .unwrap_err()

@@ -13,7 +13,7 @@ use m300_profile::{PEN_NAMES, PenMode, Profile, ProfileSet, las, options};
 
 use crate::pipeline::prepare;
 use crate::usb::{self, Bus, Progress, Selector};
-use crate::{BACKEND_NAME, Env, FILTER_NAME};
+use crate::{Env, FILTER_NAME};
 
 /// Where the profiles file lives unless `M300_PROFILES` says otherwise.
 pub const PROFILES_PATH: &str = if cfg!(target_os = "macos") {
@@ -108,9 +108,10 @@ enum Command {
     Send {
         /// The job file
         job: PathBuf,
-        /// Device address such as m300usb://067b/2305, or a device file such as /dev/usb/lp0
-        #[arg(long, default_value = "m300usb:")]
-        device: String,
+        /// Adapter as `m300 devices` lists it, such as 067b:2305, or a device file such as
+        /// /dev/usb/lp0; default: the only adapter
+        #[arg(long)]
+        device: Option<String>,
     },
 }
 
@@ -305,31 +306,22 @@ fn show_profile(out: &mut dyn Write, id: &str, profile: &Profile) {
 
 /// Finds the laser's device address among what `lpinfo -v` lists.
 fn find_device(listing: &str) -> Result<String, String> {
-    let uris = |scheme: &str| -> Vec<String> {
-        listing
-            .lines()
-            .filter_map(|line| line.strip_prefix("direct "))
-            .filter_map(|rest| rest.split_whitespace().next())
-            .filter(|uri| uri.starts_with(&format!("{scheme}://")))
-            .map(str::to_owned)
-            .collect()
-    };
-    // CUPS's own USB backend is preferred: it needs nothing from us.
-    let stock = uris("usb");
-    let ours = uris(BACKEND_NAME);
-    match (&stock[..], &ours[..]) {
-        ([one], _) => Ok(one.clone()),
-        ([], [one]) => Ok(one.clone()),
-        ([], []) => {
+    // The devices of CUPS's own USB backend.
+    let found: Vec<&str> = listing
+        .lines()
+        .filter_map(|line| line.strip_prefix("direct "))
+        .filter_map(|rest| rest.split_whitespace().next())
+        .filter(|uri| uri.starts_with("usb://"))
+        .collect();
+    match found[..] {
+        [one] => Ok(one.to_owned()),
+        [] => {
             Err("no USB adapter was found; plug it in, or name the device with --device".to_owned())
         }
-        _ => {
-            let all: Vec<&str> = stock.iter().chain(&ours).map(String::as_str).collect();
-            Err(format!(
-                "several devices could be the laser; choose one with --device:\n  {}",
-                all.join("\n  ")
-            ))
-        }
+        _ => Err(format!(
+            "several devices could be the laser; choose one with --device:\n  {}",
+            found.join("\n  ")
+        )),
     }
 }
 
@@ -506,7 +498,7 @@ fn execute(
                 let _ = writeln!(stdout, "no USB printer adapter found");
             }
             for adapter in adapters {
-                let _ = writeln!(stdout, "{}  {}", adapter.uri(), adapter.name);
+                let _ = writeln!(stdout, "{}  {}", adapter.address(), adapter.name);
             }
             Ok(())
         }
@@ -616,16 +608,19 @@ fn execute(
             let data =
                 std::fs::read(&job).map_err(|e| format!("cannot read {}: {e}", job.display()))?;
             parse(&data).map_err(|e| format!("{} is not an M-300 job: {e}", job.display()))?;
-            if device.starts_with('/') {
+            if let Some(device) = device.as_deref().filter(|d| d.starts_with('/')) {
                 // A device file, such as /dev/usb/lp0 on Linux.
                 let mut file = std::fs::OpenOptions::new()
                     .write(true)
-                    .open(&device)
+                    .open(device)
                     .map_err(|e| format!("cannot open {device}: {e}"))?;
                 file.write_all(&data)
                     .map_err(|e| format!("cannot write to {device}: {e}"))?;
             } else {
-                let selector = Selector::parse(&device)?;
+                let selector = match device.as_deref() {
+                    Some(address) => Selector::parse(address)?,
+                    None => Selector::default(),
+                };
                 let adapters = host.bus.adapters()?;
                 let adapter = selector.pick(&adapters)?;
                 let mut port = host.bus.open(adapter)?;
@@ -719,12 +714,10 @@ mod tests {
 
     const STOCK: &str =
         "network socket\nnetwork ipp\ndirect usb://Prolific/IEEE-1284%20Controller?location=1\n";
-    const OURS: &str = "network lpd\ndirect m300usb://067b/2305 \"Universal Laser Systems M-300\" \"M-300 via x\" \"\" \"\"\n";
 
     #[test]
     fn setup_creates_the_queue_on_the_systems_usb_backend_when_it_sees_the_adapter() {
-        let both = format!("{STOCK}{OURS}");
-        let run = run_with(&["setup"], &mut FakeBus::default(), Some(&both), None);
+        let run = run_with(&["setup"], &mut FakeBus::default(), Some(STOCK), None);
         assert_eq!(run.code, 0, "{}", run.stderr);
         assert_eq!(run.commands.len(), 2);
         assert_eq!(run.commands[0], "lpinfo -v");
@@ -756,16 +749,16 @@ mod tests {
     }
 
     #[test]
-    fn setup_falls_back_to_our_backend() {
+    fn setup_names_the_queue_as_asked() {
         let run = run_with(
             &["setup", "--queue", "Laser"],
             &mut FakeBus::default(),
-            Some(OURS),
+            Some(STOCK),
             None,
         );
         assert_eq!(run.code, 0, "{}", run.stderr);
         assert!(
-            run.commands[1].starts_with("lpadmin -p Laser -E -v m300usb://067b/2305 -P "),
+            run.commands[1].starts_with("lpadmin -p Laser -E -v usb://Prolific/"),
             "{}",
             run.commands[1]
         );
@@ -786,7 +779,7 @@ mod tests {
 
     #[test]
     fn setup_asks_when_the_device_is_not_obvious() {
-        let two = format!("{STOCK}direct usb://Brother/HL-2030\n{OURS}");
+        let two = format!("{STOCK}direct usb://Brother/HL-2030\n");
         let run = run_with(&["setup"], &mut FakeBus::default(), Some(&two), None);
         assert_eq!(run.code, 1);
         assert!(
@@ -797,7 +790,9 @@ mod tests {
         );
         assert!(
             run.stderr.contains("usb://Brother/HL-2030")
-                && run.stderr.contains("m300usb://067b/2305"),
+                && run
+                    .stderr
+                    .contains("usb://Prolific/IEEE-1284%20Controller?location=1"),
             "{}",
             run.stderr
         );
@@ -815,10 +810,10 @@ mod tests {
                 .contains("no USB adapter was found; plug it in, or name the device with --device")
         );
 
-        // The backend's placeholder line without an address is not a device.
-        let placeholder =
-            "direct m300usb \"Unknown\" \"Universal Laser Systems M-300 (USB adapter)\"\n";
-        let run = run_with(&["setup"], &mut FakeBus::default(), Some(placeholder), None);
+        // Only the system's USB backend counts: a line without an address,
+        // or one of another backend, is not the laser.
+        let others = "direct usb \"Unknown\" \"USB printer\"\ndirect parallel:/dev/lp0\n";
+        let run = run_with(&["setup"], &mut FakeBus::default(), Some(others), None);
         assert!(
             run.stderr.contains("no USB adapter was found"),
             "{}",
@@ -866,7 +861,7 @@ mod tests {
         assert_eq!(run.code, 0);
         assert_eq!(
             run.stdout,
-            "m300usb://067b/2305  Prolific Technology Inc. IEEE-1284 Controller\n"
+            "067b:2305  Prolific Technology Inc. IEEE-1284 Controller\n"
         );
         let run = run_with(&["devices"], &mut FakeBus::default(), None, None);
         assert_eq!(run.stdout, "no USB printer adapter found\n");

@@ -1,6 +1,6 @@
 [package]
 name = "m300-cups"
-description = "CUPS filter, backend and admin tool for the Universal Laser Systems M-300"
+description = "CUPS filter and admin tool for the Universal Laser Systems M-300"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

@@ -7,6 +7,7 @@ if [ "$(id -u)" -ne 0 ]; then
     exit 1
 fi
 lpadmin -x M300 2>/dev/null
+# Left behind by version 0.1.0-rc.1, which had a USB backend of its own.
 rm -f /usr/libexec/cups/backend/m300usb
 rm -f /usr/local/bin/m300
 rm -f "/Library/Printers/PPDs/Contents/Resources/ULS M-300.ppd"

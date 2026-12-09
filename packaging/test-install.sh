@@ -28,13 +28,6 @@ fail() {
 echo "== installed version: $(m300 --version)"
 m300 profiles list | grep -q '(default)' || fail "no default profile"
 
-echo "== devices CUPS offers"
-if lpinfo -v 2>/dev/null | grep m300usb; then
-    echo "the m300usb backend is installed and found"
-else
-    echo "NOTE: the m300usb backend is not offered by CUPS on this system"
-fi
-
 echo "== creating the queue"
 nc -l $port > "$work/sent.m300" &
 listener=$!

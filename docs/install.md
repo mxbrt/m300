@@ -57,7 +57,7 @@ It writes the driver's PPD file from your [profiles](profiles.md) and creates or
 It finds the laser's adapter by itself when exactly one USB printer device is connected. If you have other USB printers, list the devices and name the right one:
 
 ```sh
-lpinfo -v                                   # lists devices; look for usb:// or m300usb://
+lpinfo -v                                   # lists devices; look for usb://
 sudo m300 setup --device 'usb://...'
 ```
 

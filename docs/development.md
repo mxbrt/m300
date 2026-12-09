@@ -15,7 +15,7 @@ Without Nix you need a Rust toolchain; the tests that print through CUPS also ne
 | `crates/m300-core` | The job format: encoder, compression, job assembly, decoder, simulator, path ordering |
 | `crates/m300-pdf` | Reads a print PDF: cut lines, colour-to-pen rules, rendering, dithering |
 | `crates/m300-profile` | Profiles, the PPD file, job options, `.LAS` import |
-| `crates/m300-cups` | The program: CUPS filter, CUPS backend, admin tool |
+| `crates/m300-cups` | The program: CUPS filter and admin tool |
 | `third_party/hayro` | A patched copy of the hayro PDF renderer; its README says what was changed |
 | `tests/fixtures` | Reference bytes from the vendor driver, a Windows capture, print PDFs |
 | `packaging/` | Installers and the install test |
@@ -27,7 +27,7 @@ Without Nix you need a Rust toolchain; the tests that print through CUPS also ne
 2. The filter reads the profiles from the PPD and applies the job's options.
 3. `m300-pdf` walks the page twice: once to collect thin outlines as cut paths, once to render everything else into a bitmap, band by band, which it sorts into pens and dithers.
 4. `m300-core` orders the cut paths and encodes the job.
-5. CUPS hands the job to the backend, which writes it to the USB adapter.
+5. CUPS hands the job to its own `usb` backend, which writes it to the USB adapter.
 
 ## Testing without the machine
 
@@ -35,7 +35,7 @@ Without Nix you need a Rust toolchain; the tests that print through CUPS also ne
 - **The simulator.** `m300_core::simulate` replays a job into engraved dots and cut paths. Tests build a job and check that the simulator shows what went in.
 - **The print corpus.** `tests/fixtures/corpus` holds PDFs as Inkscape and the macOS print system produce them.
 - **A private CUPS server.** `crates/m300-cups/tests/cups.rs` starts `cupsd` as the current user and prints through it.
-- **A simulated USB adapter** stands in for the hardware in the backend's tests.
+- **A simulated USB adapter** stands in for the hardware in the tests of `m300 send`.
 
 What none of this covers is in the [hardware checklist](hardware-checklist.md).
 

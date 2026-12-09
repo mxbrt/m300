@@ -29,7 +29,6 @@
           # for NixOS: services.printing.drivers = [ m300 ].
           postInstall = ''
             install -Dm755 $out/bin/m300 $out/lib/cups/filter/pdftom300
-            install -Dm755 $out/bin/m300 $out/lib/cups/backend/m300usb
             mkdir -p $out/share/cups/model/m300
             M300_PROFILES=/nonexistent $out/bin/m300 ppd --filter pdftom300 \
               > $out/share/cups/model/m300/m300.ppd

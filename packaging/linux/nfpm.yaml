@@ -25,11 +25,6 @@ contents:
     dst: /usr/lib/cups/filter/pdftom300
     file_info:
       mode: 0755
-  # Mode 0700 makes CUPS run the backend as root, which USB access needs.
-  - src: target/package/m300
-    dst: /usr/lib/cups/backend/m300usb
-    file_info:
-      mode: 0700
   - src: LICENSE
     dst: /usr/share/doc/m300/LICENSE
   - src: third_party/hayro/LICENSE-MIT
